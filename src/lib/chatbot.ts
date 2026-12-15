@@ -134,16 +134,7 @@ export function chatReply(
     };
   }
 
-  // Bestsellers / recommendations
-  if (/(best|popular|bestseller|recommend|suggest|favourite|favorite|trending|top)/.test(msg)) {
-    return {
-      reply: "Our best sellers — these are the ones people keep coming back for.",
-      products: pick(pool),
-      intent: "bestsellers",
-    };
-  }
-
-  // Type hints
+  // Type hints first — "suggest a gift hamper" must resolve to hampers, not bestsellers
   for (const hint of TYPE_HINTS) {
     if (hint.words.some((w) => msg.includes(w))) {
       const matching = pool.filter((p) => p.type === hint.type);
@@ -157,6 +148,15 @@ export function chatReply(
         };
       }
     }
+  }
+
+  // Bestsellers / recommendations
+  if (/(best|popular|bestseller|recommend|suggest|favourite|favorite|trending|top)/.test(msg)) {
+    return {
+      reply: "Our best sellers — these are the ones people keep coming back for.",
+      products: pick(pool),
+      intent: "bestsellers",
+    };
   }
 
   // Flavour / keyword scoring fallback
