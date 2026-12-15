@@ -97,6 +97,14 @@ CREATE TABLE IF NOT EXISTS payments (
   raw jsonb,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS chatbot_settings (
+  id text PRIMARY KEY DEFAULT 'default',
+  enabled boolean NOT NULL DEFAULT true,
+  bot_name text NOT NULL DEFAULT 'Azu',
+  greeting text NOT NULL DEFAULT 'Hi! I''m Azu — tell me what you''re craving and I''ll pick something',
+  quick_replies jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
 CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders (customer_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items (order_id);
 CREATE INDEX IF NOT EXISTS idx_products_slug ON products (slug);

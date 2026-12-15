@@ -122,3 +122,78 @@ html {
 
 .scroll-hide { scrollbar-width: none; -ms-overflow-style: none; }
 .scroll-hide::-webkit-scrollbar { display: none; }
+
+
+/* ---- Chatbot mascot ---- */
+.ao-mascot {
+  transform-origin: 50% 70%;
+  animation: ao-idle 3.6s ease-in-out infinite;
+  filter: drop-shadow(0 3px 0 rgba(28,17,9,0.25));
+}
+
+.ao-mascot--idle {
+  animation: ao-idle 3.6s ease-in-out infinite;
+}
+
+.ao-mascot--thinking {
+  animation: ao-think 0.9s ease-in-out infinite;
+}
+
+.ao-mascot--happy {
+  animation: ao-celebrate 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
+}
+
+.ao-mascot--sad {
+  animation: ao-sulk 1.4s ease-in-out 1;
+}
+
+@keyframes ao-idle {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.02); }
+}
+
+@keyframes ao-think {
+  0%, 100% { transform: rotate(-6deg) translateY(0); }
+  50% { transform: rotate(6deg) translateY(-3px); }
+}
+
+@keyframes ao-celebrate {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-14px) scale(1.12) rotate(-6deg); }
+  60% { transform: translateY(0) scale(0.96); }
+  80% { transform: translateY(-6px) scale(1.05) rotate(4deg); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes ao-sulk {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(4px) scale(0.94); }
+}
+
+.ao-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.ao-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: ao-blink 1s ease-in-out infinite;
+}
+
+.ao-dots span:nth-child(2) { animation-delay: 0.15s; }
+.ao-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes ao-blink {
+  0%, 100% { opacity: 0.25; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ao-mascot,
+  .ao-dots span {
+    animation: none !important;
+  }
+}
