@@ -18,6 +18,7 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "sharp": "^0.34.5",
+    "upipay": "^1.0.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {

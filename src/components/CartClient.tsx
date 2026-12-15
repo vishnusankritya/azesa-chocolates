@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useCart } from "@/context/CartContext";
 import { useProducts } from "@/lib/useProducts";
 import QtyStepper from "@/components/QtyStepper";
 import Button from "@/components/ui/Button";
+
+type PaymentMethod = "upi_qr" | "phonepe";
 import UPIQr from "@/components/upi/UPIQr";
 
 export default function CartClient() {
@@ -19,6 +21,10 @@ export default function CartClient() {
   const [error, setError] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<string | null>(null);
   const [upiLink, setUpiLink] = useState<string | null>(null);
+  const [upiMeta, setUpiMeta] = useState<{
+    intentLinks: Record<string, string> | null;
+    provider: string | null;
+  } | null>(null);
   const [form, setForm] = useState({
     name: "",
     phone: "",
@@ -28,7 +34,7 @@ export default function CartClient() {
     city: "",
     state: "",
     pincode: "",
-    payment: "upi_qr" as const,
+    payment: "upi_qr" as PaymentMethod,
   });
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -58,8 +64,20 @@ export default function CartClient() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || "We couldn't place your order. Please try again.");
+
+      // PhonePe hosted checkout: hand the customer over to PhonePe's payment page.
+      if (data.redirectUrl) {
+        window.location.href = data.redirectUrl as string;
+        return;
+      }
+
       setOrderId(data.orderId);
       setUpiLink(data.upiLink ?? null);
+      setUpiMeta(
+        data.upiIntentLinks
+          ? { intentLinks: data.upiIntentLinks, provider: data.upiProvider ?? null }
+          : null
+      );
       setPlaced(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
@@ -81,6 +99,137 @@ export default function CartClient() {
     const product = products.find((p) => p.id === item.id);
     return product ? [{ item, product }] : [];
   });
+
+  // ── Returning from PhonePe hosted checkout ─────────────────────────────
+  // PhonePe redirects the customer back to /cart?order=<id>. Poll the status
+  // endpoint and show a real confirmation screen instead of an empty cart.
+  const [returnOrderId, setReturnOrderId] = useState<string | null>(null);
+  const [returnStatus, setReturnStatus] = useState<"checking" | "paid" | "pending" | "failed">(
+    "checking"
+  );
+  const [returnAmount, setReturnAmount] = useState<number | null>(null);
+
+  useEffect(() => {
+    const oid = new URLSearchParams(window.location.search).get("order");
+    if (!oid) return;
+
+    let cancelled = false;
+    let tries = 0;
+
+    const poll = async () => {
+      tries += 1;
+      try {
+        const res = await fetch(`/api/payments/phonepe/status/${oid}`, { cache: "no-store" });
+        const data = await res.json();
+        if (cancelled) return;
+
+        if (typeof data.amount === "number") setReturnAmount(data.amount / 100);
+
+        if (data.paid) {
+          setReturnStatus("paid");
+          clear();
+          return;
+        }
+        if (String(data.state ?? "").toUpperCase() === "FAILED") {
+          setReturnStatus("failed");
+          return;
+        }
+        setReturnStatus("pending");
+      } catch {
+        if (!cancelled) setReturnStatus("pending");
+      }
+      if (!cancelled && tries < 5) setTimeout(poll, 3000);
+    };
+
+    // Deferred so no state is set synchronously inside the effect body.
+    window.setTimeout(() => {
+      if (cancelled) return;
+      setReturnOrderId(oid);
+      void poll();
+    }, 0);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [clear]);
+
+  if (returnOrderId) {
+    const ref = returnOrderId.slice(0, 8).toUpperCase();
+    const paid = returnStatus === "paid";
+    const failed = returnStatus === "failed";
+
+    return (
+      <section className="bg-white py-20 md:py-28">
+        <div className="mx-auto max-w-lg px-6 text-center">
+          <div
+            className={`mx-auto flex h-20 w-20 items-center justify-center rounded-full border-2 border-brand-dark ${
+              paid ? "bg-brand-yellow" : "bg-[#fbf7ee]"
+            }`}
+          >
+            {paid ? (
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1c1109" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            ) : failed ? (
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1c1109" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M15 9l-6 6M9 9l6 6" />
+              </svg>
+            ) : (
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1c1109" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+            )}
+          </div>
+
+          <h1 className="mt-6 font-heading text-3xl font-black tracking-[-0.02em] text-brand-dark md:text-4xl">
+            {paid ? "Order placed!" : failed ? "Payment failed" : "Confirming your payment…"}
+          </h1>
+
+          <p className="mt-2 font-heading text-sm font-black uppercase tracking-[0.18em] text-brand-dark/50">
+            Order #{ref}
+          </p>
+
+          {returnAmount !== null && (
+            <p className="mt-4 font-heading text-2xl font-black text-brand-dark">
+              ₹{returnAmount.toLocaleString("en-IN")}
+            </p>
+          )}
+
+          <p className="mt-4 text-brand-dark/65">
+            {paid
+              ? "Thank you! Your payment was received and your order is confirmed. We'll start crafting it right away."
+              : failed
+                ? "The payment didn't go through — no money was deducted. You can retry checkout whenever you're ready."
+                : "We're waiting for PhonePe to confirm this payment. It usually takes a few seconds."}
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            {paid ? (
+              <Button href="/shop">Continue shopping</Button>
+            ) : failed ? (
+              <Button href="/cart">Try again</Button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border-2 border-brand-dark bg-brand-cream px-5 py-2 font-heading text-sm uppercase tracking-wide text-brand-dark shadow-[3px_3px_0_0_#1c1109] transition-all duration-150 hover:translate-x-[3px] hover:translate-y-[3px] hover:bg-brand-dark hover:text-brand-cream hover:shadow-none"
+              >
+                Refresh status
+              </button>
+            )}
+          </div>
+
+          {paid && (
+            <p className="mt-6 text-xs font-semibold text-brand-dark/45">
+              A confirmation will reach you on the contact number you provided.
+            </p>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   if (rows.length === 0) {
     return (
@@ -273,6 +422,8 @@ export default function CartClient() {
                       amount={subtotal}
                       orderRef={orderId.slice(0, 8).toUpperCase()}
                       upiLink={upiLink}
+                      intentLinks={upiMeta?.intentLinks}
+                      provider={upiMeta?.provider ?? undefined}
                     />
                     <p className="mt-3 flex items-center justify-center gap-1.5 text-xs font-semibold text-brand-dark/55">
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-orange" />
@@ -332,12 +483,19 @@ export default function CartClient() {
                   <fieldset className="space-y-3">
                     <legend className="mb-1 font-heading text-sm font-black uppercase tracking-wide text-brand-dark">Payment</legend>
                     <div className="grid gap-2 sm:grid-cols-2">
-                      {([["upi_qr", "UPI · Scan & Pay"]] as const).map(([val, label]) => (
+                      {([
+                        ["upi_qr", "UPI · Scan & Pay"],
+                        ["phonepe", "Pay Online · PhonePe"],
+                      ] as const).map(([val, label]) => (
                         <button
                           key={val}
                           type="button"
-                          disabled
-                          className={`cursor-pointer rounded-xl border-2 px-3 py-2 font-heading text-xs font-black uppercase tracking-wide transition-colors disabled:cursor-default border-brand-dark bg-brand-dark text-brand-cream`}
+                          onClick={() => setForm((f) => ({ ...f, payment: val }))}
+                          className={`cursor-pointer rounded-xl border-2 px-3 py-2 font-heading text-xs font-black uppercase tracking-wide transition-colors ${
+                            form.payment === val
+                              ? "border-brand-dark bg-brand-dark text-brand-cream"
+                              : "border-brand-dark/25 bg-white text-brand-dark hover:border-brand-dark"
+                          }`}
                         >
                           {label}
                         </button>
@@ -369,6 +527,21 @@ export default function CartClient() {
                   >
                     {placing ? "Placing order…" : `Place order · ₹${subtotal}`}
                   </button>
+                  <p className="mt-3 text-center text-[11px] font-semibold text-brand-dark/65">
+                    By placing this order you agree to our{" "}
+                    <Link href="/terms" className="cursor-pointer underline decoration-brand-dark/30 hover:text-brand-orange">
+                      Terms of Service
+                    </Link>
+                    ,{" "}
+                    <Link href="/shipping" className="cursor-pointer underline decoration-brand-dark/30 hover:text-brand-orange">
+                      Shipping
+                    </Link>{" "}
+                    and{" "}
+                    <Link href="/refund" className="cursor-pointer underline decoration-brand-dark/30 hover:text-brand-orange">
+                      Refund &amp; Cancellation
+                    </Link>{" "}
+                    policies.
+                  </p>
                   <p className="text-center text-[11px] font-semibold text-brand-dark/65">
                     Pay by scanning the UPI QR after placing your order. Your order stays pending until we confirm the payment.
                   </p>
