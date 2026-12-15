@@ -1,12 +1,13 @@
 import Link from "next/link";
+import { LEGAL, POLICY_LINKS } from "@/lib/legal";
 
 export default function Footer() {
   return (
     <footer style={{ backgroundColor: "#1c1109" }} className="text-white pt-16 pb-8">
       <div className="max-w-7xl mx-auto px-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-white/10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-10 pb-12 border-b border-white/10">
           {/* Brand */}
-          <div className="md:col-span-2">
+          <div className="sm:col-span-2 md:col-span-2">
             <span className="font-heading text-brand-yellow leading-none block mb-4" style={{ fontSize: 48 }}>
               Azesa
             </span>
@@ -66,11 +67,29 @@ export default function Footer() {
               ))}
             </ul>
           </div>
+
+          {/* Legal — required for payment-gateway approval */}
+          <div>
+            <h3 className="text-white/40 text-xs uppercase tracking-widest font-semibold mb-4">Legal</h3>
+            <ul className="space-y-3">
+              {POLICY_LINKS.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} className="text-white/60 text-sm hover:text-white transition-colors">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
         <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-white/30 text-xs">
-            &copy; {new Date().getFullYear()} Azesa Chocolates. Made with love in Katihar, Bihar.
+            &copy; {new Date().getFullYear()} Azesa Chocolates &middot; {LEGAL.address}
+            {" · "}
+            <a href={LEGAL.phoneHref} className="hover:text-white/60 transition-colors">
+              {LEGAL.phone}
+            </a>
           </p>
           <p className="text-white/20 text-xs">
             No Palm Oil &middot; No Artificial Colours &middot; Made in India

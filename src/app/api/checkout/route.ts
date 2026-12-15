@@ -13,7 +13,9 @@ import { createRazorpayOrder, isRazorpayConfigured } from "@/lib/razorpay";
 import { isSameOrigin, rateLimit, clientIp } from "@/lib/security";
 import { checkoutSchema } from "@/lib/validators";
 import { serial } from "@/db/mutex";
-import { buildUpiLink } from "@/lib/upi";
+import { buildUpiPayment } from "@/lib/upipay";
+import { createPhonePePayment, isPhonePeConfigured } from "@/lib/phonepe";
+import { UPI_ID } from "@/lib/upi";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -86,6 +88,16 @@ export async function POST(req: Request) {
 
   if (payment === "online" && !isRazorpayConfigured()) {
     return err(503, "Online payment isn't enabled yet — please use UPI Scan & Pay.");
+  }
+
+  // UPI needs a payee VPA to build the QR / deep links for.
+  if (payment === "upi_qr" && !UPI_ID) {
+    return err(503, "UPI payments aren't configured yet (missing NEXT_PUBLIC_UPI_ID).");
+  }
+
+  // PhonePe hosted checkout needs v2 OAuth credentials.
+  if (payment === "phonepe" && !isPhonePeConfigured()) {
+    return err(503, "PhonePe isn't configured yet (missing PHONEPE_CLIENT_ID / PHONEPE_CLIENT_SECRET).");
   }
 
   let result: { orderId: string; razorpayOrderId: string | null } | undefined;
@@ -166,6 +178,57 @@ export async function POST(req: Request) {
     })
   );
 
+  // ── PhonePe hosted checkout ────────────────────────────────────────────
+  // The order rows are committed first (idempotent merchantOrderId = our order id),
+  // then we ask PhonePe for a hosted-checkout URL and send the customer there.
+  if (payment === "phonepe") {
+    const base = process.env.APP_BASE_URL || new URL(req.url).origin;
+    const pp = await createPhonePePayment({
+      merchantOrderId: result!.orderId,
+      amountPaise: amount * 100,
+      redirectUrl: `${base}/cart?order=${result!.orderId}`,
+    });
+
+    if (!pp || !pp.redirectUrl) {
+      return err(502, "Couldn't reach PhonePe just now. Please try again.");
+    }
+
+    await serial(() =>
+      db
+        .update(paymentsTable)
+        .set({ status: "created", raw: pp as unknown as object })
+        .where(eq(paymentsTable.orderId, result!.orderId))
+    );
+    await serial(() =>
+      db
+        .update(ordersTable)
+        .set({ paymentId: pp.phonepeOrderId })
+        .where(eq(ordersTable.id, result!.orderId))
+    );
+
+    return NextResponse.json(
+      {
+        orderId: result!.orderId,
+        amount,
+        paymentMethod: payment,
+        status: "pending",
+        redirectUrl: pp.redirectUrl,
+        phonepeOrderId: pp.phonepeOrderId,
+      },
+      { status: 201 }
+    );
+  }
+
+  // Build the UPIPay payment payload (fixed-amount URI + per-app deep links + SVG QR).
+  const note = `Order ${result!.orderId.slice(0, 8).toUpperCase()} · ${customer!.name
+    .trim()
+    .split(/\s+/)[0]} · ${lineItems.map((li) => `${li.qty}x ${li.productName}`).join(", ")}`;
+
+  const upiPayment =
+    payment === "upi_qr"
+      ? await buildUpiPayment({ amount, orderId: result!.orderId, note })
+      : null;
+
   return NextResponse.json(
     {
       orderId: result!.orderId,
@@ -173,16 +236,13 @@ export async function POST(req: Request) {
       paymentMethod: payment,
       razorpayOrderId: result!.razorpayOrderId,
       status: "pending",
-      ...(payment === "upi_qr"
+      ...(upiPayment
         ? {
-            upiLink: buildUpiLink({
-              amount,
-              note: `Order ${result!.orderId.slice(0, 8).toUpperCase()} · ${customer!.name
-                .trim()
-                .split(/\s+/)[0]} · ${lineItems
-                .map((li) => `${li.qty}x ${li.productName}`)
-                .join(", ")}`,
-            }),
+            upiLink: upiPayment.uri, // back-compat: existing QR renderer
+            upiUri: upiPayment.uri,
+            upiProvider: upiPayment.provider,
+            upiIntentLinks: upiPayment.intentLinks,
+            upiQrSvg: upiPayment.qrSvg ?? null,
           }
         : {}),
     },

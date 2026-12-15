@@ -7,11 +7,7 @@ import { isRazorpayConfigured, verifyRazorpaySignature } from "@/lib/razorpay";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/**
- * Shape of the Razorpay webhook payload we care about. Razorpay sends far
- * more fields than these; we only read `event` and the payment entity, so the
- * rest is intentionally ignored rather than modelled.
- */
+/** Minimal shape of the Razorpay webhook payload we actually read. */
 type RazorpayWebhookEvent = {
   event?: string;
   payload?: {
@@ -19,9 +15,13 @@ type RazorpayWebhookEvent = {
       entity?: {
         id?: string;
         order_id?: string;
+        amount?: number;
+        status?: string;
+        [key: string]: unknown;
       };
     };
   };
+  [key: string]: unknown;
 };
 
 /**

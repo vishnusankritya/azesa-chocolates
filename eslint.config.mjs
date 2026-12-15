@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Node helper scripts and stray root .cjs tooling:
+    "scripts/**",
+    "*.cjs",
   ]),
 ]);
 
