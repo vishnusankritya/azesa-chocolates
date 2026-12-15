@@ -1,7 +1,7 @@
 const reviews = [
   {
     stars: 5,
-    text: "Finally a chocolate brand that actually tastes real. The Dark Sea Salt bar is unreal — and knowing there's no palm oil makes it even better.",
+    text: "Finally a chocolate brand that actually tastes real. The Dark Sea Salt bar is unreal — you can taste the difference in every bite.",
     name: "Priya S.",
     location: "Mumbai",
   },

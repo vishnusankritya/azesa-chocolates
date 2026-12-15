@@ -13,7 +13,7 @@ export default function Footer() {
             </span>
             <p className="text-white/50 text-sm leading-relaxed max-w-xs mb-6">
               Handcrafted chocolates &amp; cookies. Made in Katihar, Bihar — with
-              no palm oil, no artificial colours, and zero shortcuts.
+              no artificial colours, and zero shortcuts.
             </p>
             <div className="flex gap-4">
               <a href="#" aria-label="Instagram" className="text-white/40 hover:text-brand-yellow transition-colors">
@@ -92,7 +92,7 @@ export default function Footer() {
             </a>
           </p>
           <p className="text-white/20 text-xs">
-            No Palm Oil &middot; No Artificial Colours &middot; Made in India
+            No Artificial Colours &middot; Made in India
           </p>
         </div>
       </div>

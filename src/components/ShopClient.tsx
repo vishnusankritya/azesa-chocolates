@@ -73,7 +73,7 @@ export default function ShopClient({
                 Chocolate worth every bite
               </h1>
               <p className="mt-3 max-w-md text-brand-dark/60">
-                Handcrafted chocolates &amp; cookies from Katihar, Bihar. No palm oil, no artificial
+                Handcrafted chocolates &amp; cookies from Katihar, Bihar. No artificial
                 colours — just real ingredients.
               </p>
             </div>

@@ -23,7 +23,7 @@ const pacifico = Pacifico({
 export const metadata: Metadata = {
   title: "Azesa Chocolates — Made in India",
   description:
-    "Handcrafted chocolates and cookies from Katihar, Bihar. No palm oil, no artificial colours. Made with real ingredients.",
+    "Handcrafted chocolates and cookies from Katihar, Bihar. No artificial colours. Made with real ingredients.",
 };
 
 export default function RootLayout({
