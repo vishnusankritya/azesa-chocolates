@@ -20,9 +20,9 @@ export default function BestsellerCarousel({ products }: { products: CatalogProd
               Popular Chocolates &amp; Cookies
             </h2>
           </div>
-          <Button href="/shop" className="hidden md:inline-flex">
-            View All
-          </Button>
+          <div className="hidden md:flex">
+            <Button href="/shop">View All</Button>
+          </div>
         </div>
 
         <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 scroll-hide sm:gap-4 md:gap-5">
