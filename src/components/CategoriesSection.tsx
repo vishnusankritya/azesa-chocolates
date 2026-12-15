@@ -136,9 +136,9 @@ export default function CategoriesSection() {
               Shop by Category
             </h2>
           </div>
-          <Button href="/shop" className="hidden md:inline-flex">
-            View All
-          </Button>
+          <div className="hidden md:flex">
+            <Button href="/shop">View All</Button>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-start justify-center gap-8 md:gap-10">

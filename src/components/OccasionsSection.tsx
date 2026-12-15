@@ -15,9 +15,9 @@ export default function OccasionsSection() {
           <h2 className="font-heading text-brand-dark" style={{ fontSize: "clamp(26px, 3.5vw, 44px)" }}>
             For Every Moment —
           </h2>
-          <Button href="/shop" className="hidden md:inline-flex">
-            Shop Gifts
-          </Button>
+          <div className="hidden md:flex">
+            <Button href="/shop">Shop Gifts</Button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">

@@ -18,8 +18,30 @@ export default function Nav() {
 
   return (
     <header className="w-full bg-brand-cream rounded-2xl sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-5 md:px-6 h-20 flex items-center justify-between">
-        <Link href="/" className="flex flex-col leading-none" onClick={() => setOpen(false)}>
+      <div className="relative max-w-7xl mx-auto px-5 md:px-6 h-20 flex items-center justify-between">
+        {/* Mobile hamburger — left (desktop keeps the inline nav instead) */}
+        <div className="flex items-center md:hidden">
+          <button
+            type="button"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="relative z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-brand-dark text-brand-dark transition-colors hover:bg-brand-dark hover:text-brand-cream"
+          >
+            <div className="flex flex-col items-center gap-[5px]">
+              <span className={`h-0.5 w-5 rounded-full bg-current transition-transform duration-200 ${open ? "translate-y-[7px] rotate-45" : ""}`} />
+              <span className={`h-0.5 w-5 rounded-full bg-current transition-opacity duration-200 ${open ? "opacity-0" : ""}`} />
+              <span className={`h-0.5 w-5 rounded-full bg-current transition-transform duration-200 ${open ? "-translate-y-[7px] -rotate-45" : ""}`} />
+            </div>
+          </button>
+        </div>
+
+        {/* Logo — centred on mobile, inline-left on desktop */}
+        <Link
+          href="/"
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col leading-none md:static md:left-auto md:top-auto md:translate-x-0 md:translate-y-0"
+          onClick={() => setOpen(false)}
+        >
           <span className="flex items-center gap-1">
             <span className="font-script text-3xl text-brand-dark">Azesa</span>
             <span className="w-1.5 h-1.5 rounded-full bg-brand-orange" />
@@ -55,24 +77,9 @@ export default function Nav() {
             )}
           </Link>
 
-          {/* Mobile hamburger */}
-          <button
-            type="button"
-            aria-label={open ? "Close menu" : "Open menu"}
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-            className="relative z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-brand-dark text-brand-dark transition-colors hover:bg-brand-dark hover:text-brand-cream md:hidden"
-          >
-            <div className="flex flex-col items-center gap-[5px]">
-              <span className={`h-0.5 w-5 rounded-full bg-current transition-transform duration-200 ${open ? "translate-y-[7px] rotate-45" : ""}`} />
-              <span className={`h-0.5 w-5 rounded-full bg-current transition-opacity duration-200 ${open ? "opacity-0" : ""}`} />
-              <span className={`h-0.5 w-5 rounded-full bg-current transition-transform duration-200 ${open ? "-translate-y-[7px] -rotate-45" : ""}`} />
-            </div>
-          </button>
-
-          <Button href="/shop" className="hidden md:inline-flex">
-            Order Now
-          </Button>
+          <div className="hidden md:flex">
+            <Button href="/shop">Order Now</Button>
+          </div>
         </div>
       </div>
 

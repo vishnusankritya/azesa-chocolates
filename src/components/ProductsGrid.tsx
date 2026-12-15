@@ -28,9 +28,9 @@ export default function ProductsGrid({ products }: { products: CatalogProduct[] 
               Chocolate worth every bite
             </h2>
           </div>
-          <Button href="/shop" className="hidden md:inline-flex">
-            View All
-          </Button>
+          <div className="hidden md:flex">
+            <Button href="/shop">View All</Button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3">
