@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 
 const messages = [
   "Made in India — crafted with pride in Katihar, Bihar",
-  "No Palm Oil. Ever.",
   "Free shipping on all orders across India",
   "No artificial colours or preservatives",
 ];

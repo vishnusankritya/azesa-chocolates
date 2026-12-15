@@ -9,7 +9,7 @@ export const revalidate = 300; // ISR catalog
 export const metadata = {
   title: "Shop All — Azesa Chocolates",
   description:
-    "Browse the full Azesa range — handcrafted chocolates and cookies from Katihar, Bihar. No palm oil, no artificial colours.",
+    "Browse the full Azesa range — handcrafted chocolates and cookies from Katihar, Bihar. No artificial colours.",
 };
 
 export default async function ShopPage({

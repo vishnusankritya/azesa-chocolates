@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return {
     title: product ? `${product.name} — Azesa Chocolates` : "Not Found — Azesa Chocolates",
     description: product
-      ? `${product.name}: ${product.tagline ?? ""} ${product.ingredient ?? ""}. Handcrafted in Katihar, Bihar. No palm oil, no artificial colours.`
+      ? `${product.name}: ${product.tagline ?? ""} ${product.ingredient ?? ""}. Handcrafted in Katihar, Bihar. No artificial colours.`
       : undefined,
   };
 }

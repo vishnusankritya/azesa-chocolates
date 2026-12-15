@@ -26,7 +26,7 @@ export default function UspBar() {
               🍫
             </div>
             <p className="text-brand-dark/70 text-sm leading-relaxed">
-              We use only real ingredients — no palm oil, no artificial colours, no
+              We use only real ingredients — no artificial colours, no
               preservatives. Every bar is handcrafted in Katihar, Bihar with
               pride in every bite.
             </p>
