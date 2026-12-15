@@ -66,6 +66,20 @@ export default function HamperDetail({
               ) : null}
             </div>
 
+            {/* Highlights (admin toggle: showHighlights) */}
+            {product.showHighlights && product.highlights?.length ? (
+              <ul className="mt-4 space-y-1">
+                {product.highlights.map((h) => (
+                  <li key={h} className="flex items-center gap-2 text-sm font-semibold text-brand-dark/75">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" className="shrink-0 text-brand-orange" aria-hidden>
+                      <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.3L6.5 12l1.4-1.4 2.9 2.9 5.3-5.3L17.5 9l-6.7 7.3z" />
+                    </svg>
+                    {h}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+
             <div className="my-6 h-px bg-brand-dark/15" />
 
             {product.occasion ? (
@@ -95,14 +109,6 @@ export default function HamperDetail({
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <AddToCartButton id={product.id} availability={product.availability} />
-              <div className="flex flex-wrap gap-x-5 gap-y-2">
-                {["No Artificial Colours", "Made in India"].map((b) => (
-                  <span key={b} className="flex items-center gap-1.5 text-sm font-bold text-brand-dark/55">
-                    <span className="h-1.5 w-1.5 rounded-full bg-brand-orange" />
-                    {b}
-                  </span>
-                ))}
-              </div>
             </div>
           </div>
         </div>

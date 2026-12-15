@@ -101,8 +101,7 @@ export default function ProductBuyBox({ product }: { product: CatalogProduct }) 
 
       <p className="max-w-md text-brand-dark/70">
         Every {product.name.toLowerCase()} is handcrafted in small batches in Katihar,
-        Bihar — real {product.ingredient?.toLowerCase() ?? "chocolate"}, no
-        artificial colours.
+        Bihar — made with real {product.ingredient?.toLowerCase() ?? "chocolate"}.
       </p>
 
       {product.description && (
@@ -116,14 +115,6 @@ export default function ProductBuyBox({ product }: { product: CatalogProduct }) 
           availability={product.availability}
           pack={packForCart}
         />
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
-          {["No Artificial Colours", "Made in India"].map((b) => (
-            <span key={b} className="flex items-center gap-1.5 text-sm font-bold text-brand-dark/55">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-orange" />
-              {b}
-            </span>
-          ))}
-        </div>
       </div>
     </div>
   );
