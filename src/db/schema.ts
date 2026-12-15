@@ -8,6 +8,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { PackOption } from "@/lib/catalog";
 
 export const products = pgTable("products", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -26,6 +27,14 @@ export const products = pgTable("products", {
   images: jsonb("images").$type<string[]>(),
   availability: text("availability").notNull().default("available"), // available | out_of_stock | coming_soon | hidden
   stock: integer("stock").notNull().default(0),
+  // ── Card feature pack (admin-editable + toggleable) ──────────────────────
+  highlights: jsonb("highlights").$type<string[]>(),
+  packs: jsonb("packs").$type<PackOption[]>(),
+  promoText: text("promo_text"),
+  showHighlights: boolean("show_highlights").notNull().default(false),
+  showPacks: boolean("show_packs").notNull().default(false),
+  showPromo: boolean("show_promo").notNull().default(false),
+  showDiscount: boolean("show_discount").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

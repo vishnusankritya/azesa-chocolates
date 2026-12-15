@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useCart } from "@/context/CartContext";
+import { useCart, cartKey } from "@/context/CartContext";
+import { packPrice } from "@/lib/catalog";
 import { useProducts } from "@/lib/useProducts";
 import QtyStepper from "@/components/QtyStepper";
 import Button from "@/components/ui/Button";
@@ -45,7 +46,7 @@ export default function CartClient() {
     setPlacing(true);
     setError(null);
     const payload = {
-      items: items.map((i) => ({ productId: i.id, qty: i.qty })),
+      items: items.map((i) => ({ productId: i.id, qty: i.qty, ...(i.pack ? { pack: i.pack } : {}) })),
       customer: { name: form.name, phone: form.phone, email: form.email || undefined },
       address: {
         address: form.address,
@@ -97,7 +98,7 @@ export default function CartClient() {
 
   const rows = items.flatMap((item) => {
     const product = products.find((p) => p.id === item.id);
-    return product ? [{ item, product }] : [];
+    return product ? [{ item, product, unit: packPrice(product, item.pack) }] : [];
   });
 
   // ── Returning from PhonePe hosted checkout ─────────────────────────────
@@ -278,9 +279,9 @@ export default function CartClient() {
 
         <div className="grid items-start gap-8 lg:grid-cols-[1fr_360px]">
           <div className="flex flex-col gap-4">
-            {rows.map(({ item, product }) => (
+            {rows.map(({ item, product, unit }) => (
               <div
-                key={item.id}
+                key={cartKey(item.id, item.pack)}
                 className="rounded-2xl border-2 border-brand-dark bg-[#fbf7ee] p-4"
               >
                 <div className="flex items-center gap-4">
@@ -309,24 +310,24 @@ export default function CartClient() {
                       {product.name}
                     </Link>
                     <p className="mt-1 text-sm font-semibold text-brand-dark/65">
-                      ₹{product.price} each
+                      ₹{unit}{item.pack ? ` · ${item.pack}` : ""} each
                     </p>
                   </div>
 
                   <QtyStepper
                     qty={item.qty}
-                    onDec={() => setQty(item.id, item.qty - 1)}
-                    onInc={() => add(item.id)}
+                    onDec={() => setQty(item.id, item.qty - 1, item.pack)}
+                    onInc={() => add(item.id, 1, item.pack)}
                   />
 
                   <div className="hidden w-24 text-right font-heading text-lg text-brand-dark sm:block">
-                    ₹{product.price * item.qty}
+                    ₹{unit * item.qty}
                   </div>
 
                   <button
                     type="button"
                     aria-label={`Remove ${product.name} from cart`}
-                    onClick={() => remove(item.id)}
+                    onClick={() => remove(item.id, item.pack)}
                     className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-brand-dark text-xl leading-none text-brand-dark transition-colors hover:bg-brand-dark hover:text-brand-cream"
                   >
                     ×
