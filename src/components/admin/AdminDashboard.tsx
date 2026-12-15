@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import ProductEditor, { type AdminProduct } from "@/components/admin/ProductEditor";
+import ChatbotPanel from "@/components/admin/ChatbotPanel";
 import { orderConfirmationLink } from "@/lib/whatsapp";
 
 type Order = {
@@ -424,6 +425,10 @@ export default function AdminDashboard() {
         ) : (
           <p className="mt-4 text-brand-dark/55">Loading products…</p>
         )}
+      </div>
+
+      <div className="mt-14">
+        <ChatbotPanel />
       </div>
 
       {(editor || adding) && (

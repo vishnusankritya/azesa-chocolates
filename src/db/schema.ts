@@ -118,3 +118,17 @@ export const payments = pgTable("payments", {
   raw: jsonb("raw"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+
+// ── Chatbot settings (single row, id = 'default') ───────────────────────────
+// Admin-editable configuration for the floating Azesa mascot/chat widget.
+export const chatbotSettings = pgTable("chatbot_settings", {
+  id: text("id").primaryKey().default("default"),
+  enabled: boolean("enabled").notNull().default(true),
+  botName: text("bot_name").notNull().default("Azu"),
+  greeting: text("greeting")
+    .notNull()
+    .default("Hi! I'm Azu — tell me what you're craving and I'll pick something"),
+  quickReplies: jsonb("quick_replies").$type<string[]>(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
