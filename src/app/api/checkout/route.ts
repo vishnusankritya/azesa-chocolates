@@ -69,20 +69,34 @@ export async function POST(req: Request) {
 
   let amount = 0;
   const lineItems: { productId: string; productName: string; unitPrice: number; qty: number }[] = [];
+  /** Units of stock each line consumes (a pack of 5 consumes 5 units). */
+  const stockUnits: { productId: string; units: number }[] = [];
   for (const it of items) {
     const p = productBySlug.get(it.productId);
     if (!p || p.availability !== "available") {
       return err(400, `A product in your cart is not currently available`);
     }
     const qty = Math.max(1, Math.min(99, Math.floor(it.qty)));
-    if (p.stock < qty) return err(400, `Only ${p.stock} left of ${p.name}`);
-    amount += p.price * qty;
-    lineItems.push({
-      productId: p.id,
-      productName: p.name,
-      unitPrice: p.price,
-      qty,
-    });
+
+    // Pack pricing is resolved server-side from the product's own pack list —
+    // never from the client's numbers.
+    let unitPrice = p.price;
+    let unitsPer = 1;
+    let label = p.name;
+    if (it.pack) {
+      const pack = (p.packs ?? []).find((x) => x.label === it.pack);
+      if (!pack) return err(400, `${p.name} — that pack option is no longer available`);
+      unitPrice = pack.price;
+      unitsPer = Math.max(1, pack.qty);
+      label = `${p.name} (${pack.label})`;
+    }
+
+    const units = qty * unitsPer;
+    if (p.stock < units) return err(400, `Only ${Math.floor(p.stock / unitsPer)} left of ${label}`);
+
+    amount += unitPrice * qty;
+    lineItems.push({ productId: p.id, productName: label, unitPrice, qty });
+    stockUnits.push({ productId: p.id, units });
   }
   if (amount <= 0) return err(400, "Invalid order total");
 
@@ -148,12 +162,12 @@ export async function POST(req: Request) {
       lineItems.map((li) => ({ orderId: order.id, ...li }))
     );
 
-    // Decrement stock for each ordered item.
-    for (const li of lineItems) {
+    // Decrement stock for each ordered item (packs consume qty × pack size).
+    for (const su of stockUnits) {
       await tx
         .update(productsTable)
-        .set({ stock: sql`${productsTable.stock} - ${li.qty}` })
-        .where(eq(productsTable.id, li.productId));
+        .set({ stock: sql`${productsTable.stock} - ${su.units}` })
+        .where(eq(productsTable.id, su.productId));
     }
 
     if (payment === "online" && isRazorpayConfigured()) {

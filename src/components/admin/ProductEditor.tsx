@@ -19,6 +19,13 @@ export type AdminProduct = {
   images: string[] | null;
   availability: string;
   stock: number;
+  highlights: string[] | null;
+  packs: { label: string; qty: number; price: number; mrp?: number | null; badge?: string | null }[] | null;
+  promoText: string | null;
+  showHighlights: boolean;
+  showPacks: boolean;
+  showPromo: boolean;
+  showDiscount: boolean;
 };
 
 const AVAILABILITY = [
@@ -61,7 +68,27 @@ export default function ProductEditor({ product, onSaved, onClose }: Props) {
     contents: (product?.contents ?? []).join(", "),
     availability: product?.availability ?? "available",
     stock: product?.stock?.toString() ?? "0",
+    promoText: product?.promoText ?? "",
+    highlights: (product?.highlights ?? []).join(", "),
   });
+  const [packs, setPacks] = useState<
+    { label: string; qty: string; price: string; mrp: string; badge: string }[]
+  >(
+    (product?.packs ?? []).map((p) => ({
+      label: p.label,
+      qty: String(p.qty),
+      price: String(p.price),
+      mrp: p.mrp ? String(p.mrp) : "",
+      badge: p.badge ?? "",
+    }))
+  );
+  const [toggles, setToggles] = useState({
+    showHighlights: product?.showHighlights ?? false,
+    showPacks: product?.showPacks ?? false,
+    showPromo: product?.showPromo ?? false,
+    showDiscount: product?.showDiscount ?? false,
+  });
+  const toggle = (k: keyof typeof toggles) => () => setToggles((t) => ({ ...t, [k]: !t[k] }));
   const [images, setImages] = useState<string[]>(product?.images ?? (product?.imageUrl ? [product.imageUrl] : []));
   const [newUrl, setNewUrl] = useState("");
   const [busy, setBusy] = useState(false);
@@ -137,6 +164,21 @@ export default function ProductEditor({ product, onSaved, onClose }: Props) {
       images: images.length ? images : null,
       availability: f.availability,
       stock: Number(f.stock) || 0,
+      // Card feature pack
+      highlights: f.highlights.split(",").map((s) => s.trim()).filter(Boolean).length
+        ? f.highlights.split(",").map((s) => s.trim()).filter(Boolean)
+        : null,
+      packs: packs
+        .filter((p) => p.label.trim() && p.price !== "")
+        .map((p) => ({
+          label: p.label.trim(),
+          qty: Number(p.qty) || 1,
+          price: Number(p.price) || 0,
+          mrp: p.mrp ? Number(p.mrp) : null,
+          badge: p.badge.trim() || null,
+        })),
+      promoText: f.promoText.trim() || null,
+      ...toggles,
     };
     const isNew = !product;
     const url = isNew ? "/api/admin/products" : `/api/admin/products/${product.slug}`;
@@ -257,6 +299,134 @@ export default function ProductEditor({ product, onSaved, onClose }: Props) {
           <div className="sm:col-span-2">
             <label className={labelCls}>Contents (comma-separated, for hampers)</label>
             <input className={inputCls} value={f.contents} onChange={set("contents")} placeholder="Chocolate bar, cookies…" />
+          </div>
+        </div>
+
+        <div className="mt-6 rounded-2xl border-2 border-brand-dark/15 bg-white/60 p-4">
+          <p className="mb-3 font-heading text-xs font-black uppercase tracking-wide text-brand-dark/70">
+            Card features (toggle to show on the storefront)
+          </p>
+
+          <div className="mb-4 grid gap-2 sm:grid-cols-2">
+            {(
+              [
+                ["showPacks", "Pack selector"],
+                ["showHighlights", "Highlights"],
+                ["showDiscount", "Discount badge"],
+                ["showPromo", "Promo ribbon"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="switch"
+                aria-checked={toggles[key]}
+                onClick={toggle(key)}
+                className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border-2 px-3 py-2 text-left font-heading text-xs font-black uppercase tracking-wide transition-colors ${
+                  toggles[key]
+                    ? "border-brand-dark bg-brand-dark text-brand-cream"
+                    : "border-brand-dark/25 bg-white text-brand-dark/60 hover:border-brand-dark"
+                }`}
+              >
+                {label}
+                <span
+                  aria-hidden
+                  className={`relative h-4 w-8 shrink-0 rounded-full transition-colors ${
+                    toggles[key] ? "bg-brand-cream/40" : "bg-brand-dark/20"
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 h-3 w-3 rounded-full transition-all ${
+                      toggles[key] ? "left-4 bg-brand-cream" : "left-0.5 bg-white"
+                    }`}
+                  />
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Promo ribbon text</label>
+              <input
+                className={inputCls}
+                value={f.promoText}
+                onChange={set("promoText")}
+                placeholder="Free Shipping + 5% Prepaid Discount"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Highlights (comma-separated)</label>
+              <input
+                className={inputCls}
+                value={f.highlights}
+                onChange={set("highlights")}
+                placeholder="20g Protein, 5-7g Fiber"
+              />
+            </div>
+          </div>
+
+          <div className="mt-4">
+            <label className={labelCls}>Pack options</label>
+            <div className="space-y-2">
+              {packs.map((p, i) => (
+                <div key={i} className="flex flex-wrap items-center gap-2">
+                  <input
+                    className={inputCls + " min-w-0 flex-1 sm:max-w-[150px]"}
+                    value={p.label}
+                    onChange={(e) => setPacks((arr) => arr.map((x, n) => (n === i ? { ...x, label: e.target.value } : x)))}
+                    placeholder="Pack of 5"
+                  />
+                  <input
+                    className={inputCls + " w-20"}
+                    value={p.qty}
+                    inputMode="numeric"
+                    onChange={(e) => setPacks((arr) => arr.map((x, n) => (n === i ? { ...x, qty: e.target.value } : x)))}
+                    placeholder="Qty"
+                    title="Units in this pack"
+                  />
+                  <input
+                    className={inputCls + " w-24"}
+                    value={p.price}
+                    inputMode="numeric"
+                    onChange={(e) => setPacks((arr) => arr.map((x, n) => (n === i ? { ...x, price: e.target.value } : x)))}
+                    placeholder="Price ₹"
+                  />
+                  <input
+                    className={inputCls + " w-24"}
+                    value={p.mrp}
+                    inputMode="numeric"
+                    onChange={(e) => setPacks((arr) => arr.map((x, n) => (n === i ? { ...x, mrp: e.target.value } : x)))}
+                    placeholder="MRP ₹"
+                    title="Optional MRP for the discount badge"
+                  />
+                  <input
+                    className={inputCls + " w-28"}
+                    value={p.badge}
+                    onChange={(e) => setPacks((arr) => arr.map((x, n) => (n === i ? { ...x, badge: e.target.value } : x)))}
+                    placeholder="Badge"
+                    title="Optional badge, e.g. Best Deal"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Remove pack option"
+                    onClick={() => setPacks((arr) => arr.filter((_, n) => n !== i))}
+                    className="cursor-pointer rounded-full border-2 border-brand-dark px-2.5 font-heading text-sm text-brand-dark transition-colors hover:bg-brand-dark hover:text-brand-cream"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+              {packs.length < 6 && (
+                <button
+                  type="button"
+                  onClick={() => setPacks((arr) => [...arr, { label: "", qty: "1", price: "", mrp: "", badge: "" }])}
+                  className="cursor-pointer rounded-full border-2 border-brand-dark px-4 py-1.5 font-heading text-xs font-black uppercase tracking-wide text-brand-dark transition-colors hover:bg-brand-dark hover:text-brand-cream"
+                >
+                  + Add pack
+                </button>
+              )}
+            </div>
           </div>
         </div>
 

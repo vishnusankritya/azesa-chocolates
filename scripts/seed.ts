@@ -22,9 +22,23 @@ CREATE TABLE IF NOT EXISTS products (
   images jsonb,
   availability text NOT NULL DEFAULT 'available',
   stock int NOT NULL DEFAULT 40,
+  highlights jsonb,
+  packs jsonb,
+  promo_text text,
+  show_highlights boolean NOT NULL DEFAULT false,
+  show_packs boolean NOT NULL DEFAULT false,
+  show_promo boolean NOT NULL DEFAULT false,
+  show_discount boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE products ADD COLUMN IF NOT EXISTS highlights jsonb;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS packs jsonb;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS promo_text text;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS show_highlights boolean NOT NULL DEFAULT false;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS show_packs boolean NOT NULL DEFAULT false;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS show_promo boolean NOT NULL DEFAULT false;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS show_discount boolean NOT NULL DEFAULT false;
 CREATE TABLE IF NOT EXISTS categories (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug text UNIQUE NOT NULL,

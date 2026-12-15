@@ -1,6 +1,6 @@
 "use client";
 
-import { useCart } from "@/context/CartContext";
+import { useCart, cartKey } from "@/context/CartContext";
 import Button from "@/components/ui/Button";
 import QtyStepper from "@/components/QtyStepper";
 import Link from "next/link";
@@ -11,14 +11,18 @@ export default function AddToCartButton({
   compact = false,
   className = "",
   availability = "available",
+  pack,
 }: {
   id: string;
   label?: string;
   compact?: boolean;
   className?: string;
   availability?: "available" | "out_of_stock" | "coming_soon" | "hidden";
+  /** Optional pack label (e.g. "Pack of 5"); omit for the single-unit price. */
+  pack?: string;
 }) {
   const { items, add, setQty } = useCart();
+  const lineKey = cartKey(id, pack);
 
   // Not purchasable: render a static status pill instead of any button/stepper.
   if (availability !== "available") {
@@ -37,7 +41,7 @@ export default function AddToCartButton({
     );
   }
 
-  const item = items.find((i) => i.id === id);
+  const item = items.find((i) => cartKey(i.id, i.pack) === lineKey);
 
   if (compact) {
     if (!item) {
@@ -46,7 +50,7 @@ export default function AddToCartButton({
       return (
         <button
           type="button"
-          onClick={() => add(id)}
+          onClick={() => add(id, 1, pack)}
           className={`${className} inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border-2 border-brand-dark bg-brand-cream px-3.5 py-2 font-heading text-[11px] font-black uppercase tracking-wide text-brand-dark shadow-[2px_2px_0_0_#1c1109] transition-all duration-200 hover:bg-brand-dark hover:text-brand-cream md:pointer-events-none md:translate-y-1 md:opacity-0 md:group-hover:pointer-events-auto md:group-hover:translate-y-0 md:group-hover:opacity-100`}
         >
           {label}
@@ -63,7 +67,7 @@ export default function AddToCartButton({
         <button
           type="button"
           aria-label="Decrease quantity"
-          onClick={() => setQty(id, item.qty - 1)}
+          onClick={() => setQty(id, item.qty - 1, pack)}
           className={stepBtn}
         >
           −
@@ -74,7 +78,7 @@ export default function AddToCartButton({
         <button
           type="button"
           aria-label="Increase quantity"
-          onClick={() => add(id)}
+          onClick={() => add(id, 1, pack)}
           className={stepBtn}
         >
           +
@@ -96,7 +100,7 @@ export default function AddToCartButton({
 
   if (!item) {
     return (
-      <Button variant="cream" onClick={() => add(id)} className={className}>
+      <Button variant="cream" onClick={() => add(id, 1, pack)} className={className}>
         {label}
       </Button>
     );
@@ -104,7 +108,7 @@ export default function AddToCartButton({
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <QtyStepper qty={item.qty} onDec={() => setQty(id, item.qty - 1)} onInc={() => add(id)} />
+      <QtyStepper qty={item.qty} onDec={() => setQty(id, item.qty - 1, pack)} onInc={() => add(id, 1, pack)} />
       <Button href="/cart">Go to cart</Button>
     </div>
   );

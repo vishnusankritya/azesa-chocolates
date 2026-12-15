@@ -57,6 +57,13 @@ export async function POST(req: Request) {
         images: b.images ?? null,
         availability: b.availability ?? "available",
         stock: b.stock ?? 0,
+        highlights: b.highlights ?? null,
+        packs: b.packs ?? null,
+        promoText: b.promoText ?? null,
+        showHighlights: b.showHighlights ?? false,
+        showPacks: b.showPacks ?? false,
+        showPromo: b.showPromo ?? false,
+        showDiscount: b.showDiscount ?? false,
       })
       .returning()
   );

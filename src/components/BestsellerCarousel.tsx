@@ -68,7 +68,9 @@ export default function BestsellerCarousel({ products }: { products: CatalogProd
                 <p className="font-heading text-brand-dark uppercase tracking-wide leading-tight" style={{ fontSize: 14 }}>
                   {product.name}
                 </p>
-                <p className="text-brand-dark/65 text-sm mt-0.5">₹{product.price}</p>
+                <p className="text-brand-dark/65 text-sm mt-0.5">
+                  ₹{(product.showPacks && product.packs?.length ? product.packs[0].price : product.price)}
+                </p>
               </Link>
 
               <AddToCartButton
@@ -76,6 +78,7 @@ export default function BestsellerCarousel({ products }: { products: CatalogProd
                               label="Add to Cart"
                               compact
                               availability={product.availability}
+                              pack={product.showPacks && product.packs?.length ? product.packs[0].label : undefined}
                               className="absolute left-1/2 -translate-x-1/2 bottom-[56px] z-10 whitespace-nowrap"
                             />
             </div>

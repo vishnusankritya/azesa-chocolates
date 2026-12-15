@@ -5,7 +5,7 @@ import AnnouncementBar from "@/components/AnnouncementBar";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
-import AddToCartButton from "@/components/AddToCartButton";
+import ProductBuyBox from "@/components/ProductBuyBox";
 import Button from "@/components/ui/Button";
 import HamperDetail from "@/components/HamperDetail";
 
@@ -73,43 +73,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             <div className="mt-8 grid gap-10 md:grid-cols-2 md:gap-14">
               <ProductGallery src={product.image} images={product.images} alt={product.name} />
 
-              <div className="flex flex-col justify-center">
-                <p className="mb-3 font-heading text-sm font-black uppercase tracking-[0.15em] text-[#f47920]">
-                  {product.ingredient}
-                </p>
-                <h1 className="font-heading text-4xl font-black tracking-[-0.02em] text-brand-dark md:text-5xl">
-                  {product.name}
-                </h1>
-                <p className="mt-3 font-script text-2xl text-brand-orange">{product.tagline}</p>
-                <p className="mt-5 font-heading text-3xl font-black text-brand-dark">₹{product.price}</p>
-
-                <div className="my-6 h-px bg-brand-dark/15" />
-
-                <p className="max-w-md text-brand-dark/70">
-                  Every {product.name.toLowerCase()} is handcrafted in small batches in Katihar,
-                  Bihar — real {product.ingredient?.toLowerCase() ?? "chocolate"}, no palm oil, no
-                  artificial colours.
-                </p>
-
-                {product.description && (
-                  <p className="mt-4 max-w-md text-brand-dark/70">{product.description}</p>
-                )}
-
-                <div className="mt-8 flex flex-wrap items-center gap-4">
-                  <AddToCartButton id={product.id} label="Add to Cart" availability={product.availability} />
-                  <div className="flex flex-wrap gap-x-5 gap-y-2">
-                    {["No Palm Oil", "No Artificial Colours", "Made in India"].map((b) => (
-                      <span
-                        key={b}
-                        className="flex items-center gap-1.5 text-sm font-bold text-brand-dark/55"
-                      >
-                        <span className="h-1.5 w-1.5 rounded-full bg-brand-orange" />
-                        {b}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              <ProductBuyBox product={product} />
             </div>
 
             <div className="mt-16 md:mt-24">
