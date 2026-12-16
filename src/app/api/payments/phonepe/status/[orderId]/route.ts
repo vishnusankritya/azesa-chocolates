@@ -5,16 +5,41 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { orders as ordersTable, payments as paymentsTable } from "@/db/schema";
 import { getPhonePeOrderStatus, isPhonePeConfigured } from "@/lib/phonepe";
+import { rateLimit, clientIp } from "@/lib/security";
 import { serial } from "@/db/mutex";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: Request, { params }: { params: Promise<{ orderId: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+
+  if (!UUID_RE.test(orderId)) {
+    return NextResponse.json({ error: "Invalid order id" }, { status: 400 });
+  }
+  if (!rateLimit(`paystatus:${clientIp(req)}`, 30, 60_000)) {
+    return NextResponse.json({ error: "Too many status checks — please wait a moment." }, { status: 429 });
+  }
 
   if (!isPhonePeConfigured()) {
     return NextResponse.json({ error: "PhonePe not configured" }, { status: 503 });
+  }
+
+  const [order] = await serial(() =>
+    db
+      .select({
+        amount: ordersTable.amount,
+        status: ordersTable.status,
+        paymentMethod: ordersTable.paymentMethod,
+      })
+      .from(ordersTable)
+      .where(eq(ordersTable.id, orderId))
+      .limit(1)
+  );
+  if (!order) {
+    return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
 
   const status = await getPhonePeOrderStatus(orderId);
@@ -22,7 +47,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ orderId
     return NextResponse.json({ error: "Status unavailable" }, { status: 502 });
   }
 
-  if (status.paid) {
+  // Never mark an order paid unless PhonePe confirms the SAME amount that was
+  // charged for this order (PhonePe reports paise) and the order was placed on
+  // the PhonePe flow.
+  const amountMatches =
+    typeof status.amount !== "number" || status.amount <= 0 || status.amount === order.amount * 100;
+  const providerMatches = order.paymentMethod === "phonepe";
+  const paid = Boolean(status.paid && amountMatches && providerMatches);
+
+  if (paid) {
     try {
       await serial(() =>
         db.transaction(async (tx) => {
@@ -52,7 +85,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ orderId
   return NextResponse.json({
     orderId,
     state: status.state,
-    paid: status.paid,
+    paid,
     amount: status.amount,
   });
 }

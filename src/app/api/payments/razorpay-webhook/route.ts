@@ -35,6 +35,9 @@ export async function POST(req: Request) {
 
   const signature = req.headers.get("x-razorpay-signature") || "";
   const raw = await req.text();
+  if (raw.length > 64 * 1024) {
+    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  }
   if (!verifyRazorpaySignature(process.env.RAZORPAY_KEY_SECRET!, raw, signature)) {
     return NextResponse.json({ error: "invalid signature" }, { status: 400 });
   }

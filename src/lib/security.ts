@@ -11,6 +11,10 @@ export function rateLimit(key: string, limit: number, windowMs = 60_000): boolea
   const now = Date.now();
   const b = buckets.get(key);
   if (!b || now >= b.resetAt) {
+    // Opportunistic sweep so a flood of distinct keys can't grow the map forever.
+    if (buckets.size > 5000) {
+      for (const [k, v] of buckets) if (now >= v.resetAt) buckets.delete(k);
+    }
     buckets.set(key, { count: 1, resetAt: now + windowMs });
     return true;
   }

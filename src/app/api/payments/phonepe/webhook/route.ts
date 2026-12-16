@@ -33,9 +33,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid webhook authorization" }, { status: 401 });
   }
 
+  const raw = await req.text();
+  if (raw.length > 64 * 1024) {
+    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  }
   let body: PhonePeWebhook;
   try {
-    body = (await req.json()) as PhonePeWebhook;
+    body = (raw ? JSON.parse(raw) : {}) as PhonePeWebhook;
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
