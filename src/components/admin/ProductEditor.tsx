@@ -35,17 +35,32 @@ const AVAILABILITY = [
   ["hidden", "Hidden"],
 ] as const;
 
+/** Product "type" decides which storefront section the product appears in
+ *  (chocolate → /bars, pinata → /pinatas …). `addon` items never appear in the
+ *  shop grid — they are the Build-Your-Own-Hamper add-ons / boxes. */
 const TYPES = [
-  ["chocolate", "Chocolate"],
-  ["cookie", "Cookie"],
-  ["hamper", "Hamper"],
-  ["pinata", "Piñata"],
+  ["chocolate", "Chocolate bar — /bars"],
+  ["pinata", "Chocolate piñata — /pinatas"],
+  ["cookie", "Cookie — /cookies"],
+  ["bundle", "Bundle — /bundles (with pack pricing)"],
+  ["hamper", "Hamper — /bundles (fixed-price hamper)"],
+  ["addon", "Add-on / Hamper box — hamper builder only"],
 ] as const;
+
+const TYPE_HINT: Record<string, string> = {
+  chocolate: "Shows in Bars (₹ price on the card) and in Build Your Own Hamper items.",
+  pinata: "Shows in Pinatas. Add packs (e.g. Pack of 4) to offer pack pricing.",
+  cookie: "Shows in Cookies and in Build Your Own Hamper items.",
+  bundle: "Shows in Bundles & Hampers. Packs show as variants; higher tiers get Save ₹X automatically.",
+  hamper: "Shows in Bundles & Hampers. Use What's inside to list the components.",
+  addon: "Only offered inside Build Your Own Hamper (add-ons and hamper boxes). Hidden from shop listings.",
+};
 
 const inputCls =
   "w-full rounded-xl border-2 border-brand-dark/20 bg-white px-3 py-2 text-sm text-brand-dark focus:border-brand-dark focus:outline-none";
 
 const labelCls = "mb-1 block font-heading text-[11px] font-black uppercase tracking-wide text-brand-dark/60";
+const hintCls = "mt-1 text-[11px] font-semibold leading-snug text-brand-dark/45";
 
 interface Props {
   product: AdminProduct | null; // null => create new
@@ -59,17 +74,17 @@ export default function ProductEditor({ product, onSaved, onClose }: Props) {
     name: product?.name ?? "",
     type: product?.type ?? "chocolate",
     price: product?.price?.toString() ?? "",
-    mrp: product?.mrp?.toString() ?? "",
     accentColor: product?.accentColor ?? "",
     ingredient: product?.ingredient ?? "",
-    tagline: product?.tagline ?? "",
     description: product?.description ?? "",
-    occasion: product?.occasion ?? "",
     contents: (product?.contents ?? []).join(", "),
     availability: product?.availability ?? "available",
     stock: product?.stock?.toString() ?? "0",
-    promoText: product?.promoText ?? "",
     highlights: (product?.highlights ?? []).join(", "),
+    promoText: product?.promoText ?? "",
+    mrp: product?.mrp?.toString() ?? "",
+    tagline: product?.tagline ?? "",
+    occasion: product?.occasion ?? "",
   });
   const [packs, setPacks] = useState<
     { label: string; qty: string; price: string; mrp: string; badge: string }[]
@@ -82,19 +97,14 @@ export default function ProductEditor({ product, onSaved, onClose }: Props) {
       badge: p.badge ?? "",
     }))
   );
-  const [toggles, setToggles] = useState({
-    showHighlights: product?.showHighlights ?? false,
-    showPacks: product?.showPacks ?? false,
-    showPromo: product?.showPromo ?? false,
-    showDiscount: product?.showDiscount ?? false,
-  });
-  const toggle = (k: keyof typeof toggles) => () => setToggles((t) => ({ ...t, [k]: !t[k] }));
   const [images, setImages] = useState<string[]>(product?.images ?? (product?.imageUrl ? [product.imageUrl] : []));
   const [newUrl, setNewUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
-    setF((p) => ({ ...p, [k]: e.target.value }));
+  const set =
+    (k: keyof typeof f) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+      setF((p) => ({ ...p, [k]: e.target.value }));
 
   const addUrl = () => {
     const u = newUrl.trim();
@@ -164,7 +174,6 @@ export default function ProductEditor({ product, onSaved, onClose }: Props) {
       images: images.length ? images : null,
       availability: f.availability,
       stock: Number(f.stock) || 0,
-      // Card feature pack
       highlights: f.highlights.split(",").map((s) => s.trim()).filter(Boolean).length
         ? f.highlights.split(",").map((s) => s.trim()).filter(Boolean)
         : null,
@@ -178,7 +187,6 @@ export default function ProductEditor({ product, onSaved, onClose }: Props) {
           badge: p.badge.trim() || null,
         })),
       promoText: f.promoText.trim() || null,
-      ...toggles,
     };
     const isNew = !product;
     const url = isNew ? "/api/admin/products" : `/api/admin/products/${product.slug}`;
@@ -216,6 +224,8 @@ export default function ProductEditor({ product, onSaved, onClose }: Props) {
     }
   };
 
+  const swatch = /^#[0-9a-fA-F]{6}$/.test(f.accentColor.trim()) ? f.accentColor.trim() : null;
+
   return (
     <div
       className="fixed inset-0 z-[120] grid place-items-start overflow-y-auto bg-[#1c1109]/60 p-4 backdrop-blur-sm md:place-items-center"
@@ -242,19 +252,20 @@ export default function ProductEditor({ product, onSaved, onClose }: Props) {
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
             <label className={labelCls}>Name</label>
-            <input className={inputCls} value={f.name} onChange={set("name")} placeholder="Product name" />
+            <input className={inputCls} value={f.name} onChange={set("name")} placeholder="Mango Bar" />
           </div>
           <div>
-            <label className={labelCls}>Slug</label>
+            <label className={labelCls}>Slug (URL: /shop/slug)</label>
             <input className={inputCls} value={f.slug} onChange={set("slug")} placeholder="mango" />
           </div>
-          <div>
-            <label className={labelCls}>Category / tag</label>
+          <div className="sm:col-span-2">
+            <label className={labelCls}>Storefront section (type)</label>
             <select className={inputCls} value={f.type} onChange={set("type")}>
               {TYPES.map(([v, l]) => (
                 <option key={v} value={v}>{l}</option>
               ))}
             </select>
+            <p className={hintCls}>{TYPE_HINT[f.type] ?? ""}</p>
           </div>
           <div>
             <label className={labelCls}>Availability</label>
@@ -270,163 +281,138 @@ export default function ProductEditor({ product, onSaved, onClose }: Props) {
           </div>
           <div>
             <label className={labelCls}>Price (₹)</label>
-            <input className={inputCls} value={f.price} onChange={set("price")} inputMode="numeric" placeholder="319" />
+            <input className={inputCls} value={f.price} onChange={set("price")} inputMode="numeric" placeholder="180" />
           </div>
           <div>
-            <label className={labelCls}>MRP (₹, optional)</label>
-            <input className={inputCls} value={f.mrp} onChange={set("mrp")} inputMode="numeric" placeholder="399" />
+            <label className={labelCls}>MRP (₹, optional — legacy)</label>
+            <input className={inputCls} value={f.mrp} onChange={set("mrp")} inputMode="numeric" placeholder="—" />
           </div>
           <div>
-            <label className={labelCls}>Ingredient</label>
-            <input className={inputCls} value={f.ingredient} onChange={set("ingredient")} placeholder="Alphonso Mango" />
-          </div>
-          <div>
-            <label className={labelCls}>Tagline</label>
-            <input className={inputCls} value={f.tagline} onChange={set("tagline")} placeholder="Sweet, tropical" />
-          </div>
-          <div className="sm:col-span-2">
-            <label className={labelCls}>Description</label>
-            <textarea className={inputCls} rows={3} value={f.description} onChange={set("description")} placeholder="What makes it special…" />
+            <label className={labelCls}>Ingredient line (subtitle)</label>
+            <input
+              className={inputCls}
+              value={f.ingredient}
+              onChange={set("ingredient")}
+              placeholder="Alphonso Mango · Dark Chocolate"
+            />
+            <p className={hintCls}>Shown as the small line under the product name on cards + product page.</p>
           </div>
           <div>
             <label className={labelCls}>Accent colour</label>
-            <input className={inputCls} value={f.accentColor} onChange={set("accentColor")} placeholder="#facc15" />
-          </div>
-          <div>
-            <label className={labelCls}>Occasion</label>
-            <input className={inputCls} value={f.occasion} onChange={set("occasion")} placeholder="Rakhi, Valentine's…" />
+            <div className="flex items-center gap-2">
+              <input className={inputCls + " flex-1"} value={f.accentColor} onChange={set("accentColor")} placeholder="#f6c945" />
+              <span
+                title="Packaging-art placeholder colour (used when a product has no photo)"
+                className="h-9 w-9 shrink-0 rounded-xl border-2 border-brand-dark/20"
+                style={{ background: swatch ?? "#f3e3c2" }}
+              />
+            </div>
+            <p className={hintCls}>Also the background of the packaging-art placeholder when there is no photo.</p>
           </div>
           <div className="sm:col-span-2">
-            <label className={labelCls}>Contents (comma-separated, for hampers)</label>
-            <input className={inputCls} value={f.contents} onChange={set("contents")} placeholder="Chocolate bar, cookies…" />
+            <label className={labelCls}>Description</label>
+            <textarea
+              className={inputCls}
+              rows={3}
+              value={f.description}
+              onChange={set("description")}
+              placeholder="What makes it special…"
+            />
+            <p className={hintCls}>Shown on product cards and the product page.</p>
+          </div>
+          <div className="sm:col-span-2">
+            <label className={labelCls}>Highlights (comma-separated)</label>
+            <input
+              className={inputCls}
+              value={f.highlights}
+              onChange={set("highlights")}
+              placeholder="Dark chocolate, Real Alphonso mango, Small batches"
+            />
+            <p className={hintCls}>
+              Listed on the product page. The first highlight is also the badge on shop cards (bundles use
+              the ingredient line instead).
+            </p>
+          </div>
+          <div className="sm:col-span-2">
+            <label className={labelCls}>What&apos;s inside (comma-separated)</label>
+            <input
+              className={inputCls}
+              value={f.contents}
+              onChange={set("contents")}
+              placeholder="Mango Bar, Biscuit cookies, Thank-you card"
+            />
+            <p className={hintCls}>
+              Shown as the &ldquo;What&apos;s inside&rdquo; list on hampers and custom bundles that are not one of the
+              six preset bundles.
+            </p>
           </div>
         </div>
 
         <div className="mt-6 rounded-2xl border-2 border-brand-dark/15 bg-white/60 p-4">
-          <p className="mb-3 font-heading text-xs font-black uppercase tracking-wide text-brand-dark/70">
-            Card features (toggle to show on the storefront)
+          <p className="mb-1 font-heading text-xs font-black uppercase tracking-wide text-brand-dark/70">Pack options</p>
+          <p className="mb-3 text-[11px] font-semibold leading-snug text-brand-dark/45">
+            Each pack becomes a variant button on cards + the product page (e.g. &ldquo;Pack of 5&rdquo;).
+            Qty = units per pack (stock is counted in units); Price ₹ = pack price; Save ₹ is calculated
+            automatically from the difference against singles.
           </p>
-
-          <div className="mb-4 grid gap-2 sm:grid-cols-2">
-            {(
-              [
-                ["showPacks", "Pack selector"],
-                ["showHighlights", "Highlights"],
-                ["showDiscount", "Discount badge"],
-                ["showPromo", "Promo ribbon"],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                role="switch"
-                aria-checked={toggles[key]}
-                onClick={toggle(key)}
-                className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border-2 px-3 py-2 text-left font-heading text-xs font-black uppercase tracking-wide transition-colors ${
-                  toggles[key]
-                    ? "border-brand-dark bg-brand-dark text-brand-cream"
-                    : "border-brand-dark/25 bg-white text-brand-dark/60 hover:border-brand-dark"
-                }`}
-              >
-                {label}
-                <span
-                  aria-hidden
-                  className={`relative h-4 w-8 shrink-0 rounded-full transition-colors ${
-                    toggles[key] ? "bg-brand-cream/40" : "bg-brand-dark/20"
-                  }`}
-                >
-                  <span
-                    className={`absolute top-0.5 h-3 w-3 rounded-full transition-all ${
-                      toggles[key] ? "left-4 bg-brand-cream" : "left-0.5 bg-white"
-                    }`}
-                  />
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label className={labelCls}>Promo ribbon text</label>
-              <input
-                className={inputCls}
-                value={f.promoText}
-                onChange={set("promoText")}
-                placeholder="Free Shipping + 5% Prepaid Discount"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className={labelCls}>Highlights (comma-separated)</label>
-              <input
-                className={inputCls}
-                value={f.highlights}
-                onChange={set("highlights")}
-                placeholder="20g Protein, 5-7g Fiber"
-              />
-            </div>
-          </div>
-
-          <div className="mt-4">
-            <label className={labelCls}>Pack options</label>
-            <div className="space-y-2">
-              {packs.map((p, i) => (
-                <div key={i} className="flex flex-wrap items-center gap-2">
-                  <input
-                    className={inputCls + " min-w-0 flex-1 sm:max-w-[150px]"}
-                    value={p.label}
-                    onChange={(e) => setPacks((arr) => arr.map((x, n) => (n === i ? { ...x, label: e.target.value } : x)))}
-                    placeholder="Pack of 5"
-                  />
-                  <input
-                    className={inputCls + " w-20"}
-                    value={p.qty}
-                    inputMode="numeric"
-                    onChange={(e) => setPacks((arr) => arr.map((x, n) => (n === i ? { ...x, qty: e.target.value } : x)))}
-                    placeholder="Qty"
-                    title="Units in this pack"
-                  />
-                  <input
-                    className={inputCls + " w-24"}
-                    value={p.price}
-                    inputMode="numeric"
-                    onChange={(e) => setPacks((arr) => arr.map((x, n) => (n === i ? { ...x, price: e.target.value } : x)))}
-                    placeholder="Price ₹"
-                  />
-                  <input
-                    className={inputCls + " w-24"}
-                    value={p.mrp}
-                    inputMode="numeric"
-                    onChange={(e) => setPacks((arr) => arr.map((x, n) => (n === i ? { ...x, mrp: e.target.value } : x)))}
-                    placeholder="MRP ₹"
-                    title="Optional MRP for the discount badge"
-                  />
-                  <input
-                    className={inputCls + " w-28"}
-                    value={p.badge}
-                    onChange={(e) => setPacks((arr) => arr.map((x, n) => (n === i ? { ...x, badge: e.target.value } : x)))}
-                    placeholder="Badge"
-                    title="Optional badge, e.g. Best Deal"
-                  />
-                  <button
-                    type="button"
-                    aria-label="Remove pack option"
-                    onClick={() => setPacks((arr) => arr.filter((_, n) => n !== i))}
-                    className="cursor-pointer rounded-full border-2 border-brand-dark px-2.5 font-heading text-sm text-brand-dark transition-colors hover:bg-brand-dark hover:text-brand-cream"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-              {packs.length < 6 && (
+          <div className="space-y-2">
+            {packs.map((p, i) => (
+              <div key={i} className="flex flex-wrap items-center gap-2">
+                <input
+                  className={inputCls + " min-w-0 flex-1 sm:max-w-[150px]"}
+                  value={p.label}
+                  onChange={(e) => setPacks((arr) => arr.map((x, n) => (n === i ? { ...x, label: e.target.value } : x)))}
+                  placeholder="Pack of 5"
+                />
+                <input
+                  className={inputCls + " w-20"}
+                  value={p.qty}
+                  inputMode="numeric"
+                  onChange={(e) => setPacks((arr) => arr.map((x, n) => (n === i ? { ...x, qty: e.target.value } : x)))}
+                  placeholder="Qty"
+                  title="Units in this pack"
+                />
+                <input
+                  className={inputCls + " w-24"}
+                  value={p.price}
+                  inputMode="numeric"
+                  onChange={(e) => setPacks((arr) => arr.map((x, n) => (n === i ? { ...x, price: e.target.value } : x)))}
+                  placeholder="Price ₹"
+                />
+                <input
+                  className={inputCls + " w-24"}
+                  value={p.mrp}
+                  inputMode="numeric"
+                  onChange={(e) => setPacks((arr) => arr.map((x, n) => (n === i ? { ...x, mrp: e.target.value } : x)))}
+                  placeholder="MRP ₹"
+                  title="Optional MRP for the discount badge"
+                />
+                <input
+                  className={inputCls + " w-28"}
+                  value={p.badge}
+                  onChange={(e) => setPacks((arr) => arr.map((x, n) => (n === i ? { ...x, badge: e.target.value } : x)))}
+                  placeholder="Badge"
+                  title="Optional badge, e.g. Best Deal"
+                />
                 <button
                   type="button"
-                  onClick={() => setPacks((arr) => [...arr, { label: "", qty: "1", price: "", mrp: "", badge: "" }])}
-                  className="cursor-pointer rounded-full border-2 border-brand-dark px-4 py-1.5 font-heading text-xs font-black uppercase tracking-wide text-brand-dark transition-colors hover:bg-brand-dark hover:text-brand-cream"
+                  aria-label="Remove pack option"
+                  onClick={() => setPacks((arr) => arr.filter((_, n) => n !== i))}
+                  className="cursor-pointer rounded-full border-2 border-brand-dark px-2.5 font-heading text-sm text-brand-dark transition-colors hover:bg-brand-dark hover:text-brand-cream"
                 >
-                  + Add pack
+                  ×
                 </button>
-              )}
-            </div>
+              </div>
+            ))}
+            {packs.length < 6 && (
+              <button
+                type="button"
+                onClick={() => setPacks((arr) => [...arr, { label: "", qty: "1", price: "", mrp: "", badge: "" }])}
+                className="cursor-pointer rounded-full border-2 border-brand-dark px-4 py-1.5 font-heading text-xs font-black uppercase tracking-wide text-brand-dark transition-colors hover:bg-brand-dark hover:text-brand-cream"
+              >
+                + Add pack
+              </button>
+            )}
           </div>
         </div>
 
@@ -506,7 +492,33 @@ export default function ProductEditor({ product, onSaved, onClose }: Props) {
               <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
             </label>
           </div>
+          <p className={hintCls}>No photo? The storefront shows a packaging-art placeholder in the accent colour.</p>
         </div>
+
+        <details className="mt-6 rounded-2xl border-2 border-brand-dark/10 bg-white/40 p-4">
+          <summary className="cursor-pointer font-heading text-xs font-black uppercase tracking-wide text-brand-dark/60">
+            Optional / legacy fields (not used by the new storefront)
+          </summary>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className={labelCls}>Tagline</label>
+              <input className={inputCls} value={f.tagline} onChange={set("tagline")} placeholder="Sweet, tropical" />
+            </div>
+            <div>
+              <label className={labelCls}>Occasion</label>
+              <input className={inputCls} value={f.occasion} onChange={set("occasion")} placeholder="Festive, gifting" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Promo ribbon text</label>
+              <input
+                className={inputCls}
+                value={f.promoText}
+                onChange={set("promoText")}
+                placeholder="Free Shipping + 5% Prepaid Discount"
+              />
+            </div>
+          </div>
+        </details>
 
         {error && (
           <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p>
@@ -538,4 +550,3 @@ export default function ProductEditor({ product, onSaved, onClose }: Props) {
     </div>
   );
 }
-

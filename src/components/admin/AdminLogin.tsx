@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 
@@ -65,7 +66,7 @@ export default function AdminLogin() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@azesa.in"
+                placeholder="you@azesa.in"
                 autoComplete="username"
                 required
                 className="input"
@@ -98,8 +99,16 @@ export default function AdminLogin() {
             </Button>
           </form>
           <p className="mt-5 text-center text-[11px] font-semibold text-brand-dark/45">
-            Local dev default — admin@azesa.in. Set ADMIN_PASSWORD_HASH /
-            ADMIN_PASSWORD to override.
+            Staff access only — credentials are configured per deployment
+            (ADMIN_EMAIL + ADMIN_PASSWORD_HASH).
+          </p>
+          <p className="mt-3 text-center">
+            <Link
+              href="/"
+              className="font-heading text-[11px] font-black uppercase tracking-wide text-brand-dark/60 underline-offset-4 transition-colors hover:text-[#f47920] hover:underline"
+            >
+              ← Back to storefront
+            </Link>
           </p>
         </div>
       </div>

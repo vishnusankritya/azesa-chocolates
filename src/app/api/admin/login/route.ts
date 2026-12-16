@@ -39,12 +39,28 @@ export async function POST(req: Request) {
   }
 
   const session = signSession({ sub: email, role: "admin", name: "Admin" });
+  const maxAge = 60 * 60 * 24 * 7;
+  // Secure only when the request actually arrived over HTTPS (Vercel sets
+  // x-forwarded-proto) so local `next start` logins still work over http.
+  const https = (() => {
+    const proto = req.headers.get("x-forwarded-proto");
+    if (proto) return proto.split(",")[0].trim() === "https";
+    try {
+      return new URL(req.url).protocol === "https:";
+    } catch {
+      return process.env.NODE_ENV === "production";
+    }
+  })();
+  const cookie = [
+    `azesa_session=${encodeURIComponent(session)}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    `Max-Age=${maxAge}`,
+    ...(https ? ["Secure"] : []),
+  ].join("; ");
   return NextResponse.json(
     { ok: true },
-    {
-      headers: {
-        "Set-Cookie": `azesa_session=${encodeURIComponent(session)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${60 * 60 * 24 * 7}`,
-      },
-    }
+    { headers: { "Set-Cookie": cookie, "Cache-Control": "no-store" } }
   );
 }

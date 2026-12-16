@@ -187,6 +187,8 @@ export type SiteProduct = {
   ink: string;
   variants: SiteVariant[];
   soldOut: boolean;
+  /** Admin-entered "What's inside" list (hampers / custom bundles). */
+  contents?: string[];
 };
 
 export function inkFor(color: string | undefined): string {
@@ -257,6 +259,7 @@ export function toSiteProduct(p: CatalogProduct): SiteProduct | null {
     ink: inkFor(p.accentColor),
     variants,
     soldOut: p.availability === "out_of_stock" || (p.stock ?? 0) <= 0,
+    ...(p.contents?.length ? { contents: p.contents } : {}),
   };
 }
 
