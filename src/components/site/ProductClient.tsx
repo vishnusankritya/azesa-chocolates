@@ -69,6 +69,7 @@ export default function ProductClient({
   const inside = insideLines(product, all);
   const insideTotal = inside.reduce((s, c) => s + c.price, 0);
   const bundleSave = insideTotal - product.variants[0].price;
+  const contents = inside.length ? [] : product.contents ?? [];
 
   const reviews = reviewsFor(product);
 
@@ -168,6 +169,19 @@ export default function ProductClient({
                       </span>
                       <span className="c-price">{INR(product.variants[0].price)}</span>
                     </li>
+                  </ul>
+                </>
+              )}
+
+              {contents.length > 0 && (
+                <>
+                  <p style={{ fontWeight: 800, margin: ".4rem 0 .5rem" }}>What&apos;s inside</p>
+                  <ul className="comp-list">
+                    {contents.map((c) => (
+                      <li key={c}>
+                        <span>{c}</span>
+                      </li>
+                    ))}
                   </ul>
                 </>
               )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ProductEditor, { type AdminProduct } from "@/components/admin/ProductEditor";
 import ChatbotPanel from "@/components/admin/ChatbotPanel";
@@ -67,10 +68,12 @@ const AVAIL_LABEL: Record<string, string> = {
 
 // Plural labels for the product-type filter.
 const CAT_LABEL: Record<string, string> = {
-  chocolate: "Chocolates",
-  cookie: "Cookies",
-  hamper: "Hampers",
+  chocolate: "Bars",
   pinata: "Piñatas",
+  cookie: "Cookies",
+  bundle: "Bundles",
+  hamper: "Hampers",
+  addon: "Add-ons",
 };
 
 function catLabel(t: string): string {
@@ -78,7 +81,13 @@ function catLabel(t: string): string {
 }
 
 function paymentLabelOf(m: string): string {
-  return m === "cod" ? "Cash on Delivery" : m === "upi_qr" ? "UPI (Scan & Pay)" : "Online";
+  return m === "cod"
+    ? "Cash on Delivery"
+    : m === "upi_qr"
+      ? "UPI (Scan & Pay)"
+      : m === "phonepe"
+        ? "PhonePe (Online)"
+        : "Online";
 }
 
 function fmtDate(iso: string) {
@@ -222,12 +231,22 @@ export default function AdminDashboard() {
             {orders ? `${orders.length} order${orders.length === 1 ? "" : "s"}` : "Loading…"}
           </p>
         </div>
-        <button
-          onClick={logout}
-          className="cursor-pointer rounded-full border-2 border-brand-dark px-5 py-2 font-heading text-sm uppercase tracking-wide text-brand-dark transition-colors hover:bg-brand-dark hover:text-brand-cream"
-        >
-          Log out
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex cursor-pointer items-center rounded-full border-2 border-brand-dark/40 bg-white px-4 py-2 font-heading text-sm uppercase tracking-wide text-brand-dark transition-colors hover:border-brand-dark"
+          >
+            View store ↗
+          </Link>
+          <button
+            onClick={logout}
+            className="cursor-pointer rounded-full border-2 border-brand-dark px-5 py-2 font-heading text-sm uppercase tracking-wide text-brand-dark transition-colors hover:bg-brand-dark hover:text-brand-cream"
+          >
+            Log out
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -289,7 +308,7 @@ export default function AdminDashboard() {
                 <div className="text-right">
                   <p className="font-heading text-2xl font-black text-brand-dark">₹{o.amount}</p>
                   <p className="text-xs font-semibold uppercase tracking-wide text-brand-dark/50">
-                    {o.paymentMethod === "cod" ? "Cash on Delivery" : o.paymentMethod === "upi_qr" ? "UPI (Scan & Pay)" : "Online"}
+                    {paymentLabelOf(o.paymentMethod)}
                   </p>
                 </div>
               </div>
@@ -401,20 +420,34 @@ export default function AdminDashboard() {
                   <div className="min-w-0">
                     <p className="font-heading truncate text-brand-dark">{p.name}</p>
                     <p className="text-xs font-semibold uppercase tracking-wide text-brand-dark/45">
-                      {p.type} · ₹{p.price}
+                      {catLabel(p.type)} · ₹{p.price}
                       {p.availability !== "available" ? ` · ${AVAIL_LABEL[p.availability] ?? p.availability}` : ""}
                       {" · "}
                       {p.stock > 0 ? `${p.stock} in stock` : "0 stock"}
                       {p.images?.length ? ` · ${p.images.length} img` : ""}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setEditor(p)}
-                    className="shrink-0 cursor-pointer rounded-full border-2 border-brand-dark px-3.5 py-1.5 font-heading text-xs font-black uppercase tracking-wide text-brand-dark transition-colors hover:bg-brand-dark hover:text-brand-cream"
-                  >
-                    Edit
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {p.availability !== "hidden" && (
+                      <a
+                        href={`/shop/${p.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`View ${p.name} on the storefront`}
+                        title="View on storefront"
+                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-brand-dark/30 font-heading text-xs font-black text-brand-dark transition-colors hover:border-brand-dark hover:bg-brand-dark hover:text-brand-cream"
+                      >
+                        ↗
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setEditor(p)}
+                      className="cursor-pointer rounded-full border-2 border-brand-dark px-3.5 py-1.5 font-heading text-xs font-black uppercase tracking-wide text-brand-dark transition-colors hover:bg-brand-dark hover:text-brand-cream"
+                    >
+                      Edit
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
