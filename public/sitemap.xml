@@ -2,9 +2,39 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://azesa-chocolates.vercel.app/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
   <url><loc>https://azesa-chocolates.vercel.app/shop</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://azesa-chocolates.vercel.app/shop?category=chocolates</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://azesa-chocolates.vercel.app/shop?category=cookies</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://azesa-chocolates.vercel.app/shop?category=pinata</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://azesa-chocolates.vercel.app/shop?category=hampers</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://azesa-chocolates.vercel.app/shop/rakhi-chaos-hamper</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/bars</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/pinatas</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/cookies</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/bundles</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/build-hamper</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/gifting</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/b2b-gifting</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/story</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/contact</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/policies</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/terms</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/privacy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/refund</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shipping</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/mango</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/cookie-cream</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/cranberry</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/thandai</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/valentines-coffee</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/strawberry-sunrise</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/biscoff-bar</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/cookie-pinata</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/biscoff</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/kunafa-pinata</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/strawberry-tiramisu</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/choc-chip</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/love-cookies</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/coffee-berry-gud</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/makhana-cookies</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/six-bar-panorama</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/pinata-party</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/cookie-set</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/chhota-tohfa-hamper</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/mehfil-hamper</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://azesa-chocolates.vercel.app/shop/shaandaar-hamper</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
 </urlset>

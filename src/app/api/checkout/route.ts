@@ -16,6 +16,7 @@ import { serial } from "@/db/mutex";
 import { buildUpiPayment } from "@/lib/upipay";
 import { createPhonePePayment, isPhonePeConfigured } from "@/lib/phonepe";
 import { UPI_ID } from "@/lib/upi";
+import { SITE, deliveryFor } from "@/lib/site";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -55,8 +56,7 @@ export async function POST(req: Request) {
     const msg = parsed.error.issues[0]?.message || "Invalid checkout data";
     return err(400, msg);
   }
-  const { items, customer, address, payment } = parsed.data;
-
+  const { items, customer, address, payment, promo } = parsed.data;
   // Load products from the DB (authoritative prices — never trust the client's totals).
   // Catalog identifiers exposed to the client are slugs ("mango", "rakhi-chaos-hamper").
   const productIds = items.map((i) => i.productId);
@@ -99,6 +99,13 @@ export async function POST(req: Request) {
     stockUnits.push({ productId: p.id, units });
   }
   if (amount <= 0) return err(400, "Invalid order total");
+
+  // Promo code (AZESA10) + delivery rule (₹500+ FREE, else ₹79) — mirrors the
+  // storefront UI so the charged amount always matches what the cart showed.
+  const promoOk = Boolean(promo) && promo!.trim().toUpperCase() === SITE.promoCode;
+  const discount = promoOk ? Math.round((amount * SITE.promoPct) / 100) : 0;
+  const payable = Math.max(0, amount - discount);
+  amount = payable + deliveryFor(payable);
 
   if (payment === "online" && !isRazorpayConfigured()) {
     return err(503, "Online payment isn't enabled yet — please use UPI Scan & Pay.");
