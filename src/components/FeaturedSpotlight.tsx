@@ -10,11 +10,11 @@ import Button from "@/components/ui/Button";
 const SPOTLIGHT = {
   word1: "Piñata",
   word2: "Kunafa",
-  tagline: "Biscoff Piñata · Kataifa Kunafa · Cookie Piñata",
+  tagline: "Biscoff Piñata · Kunafa Piñata · Cookies & Cream Piñata",
   images: [
     { id: "biscoff", src: "/products/biscoff.webp", label: "Biscoff Piñata", rot: "-7deg" },
-    { id: "kunafa-pinata", src: "/products/kunafa-pinata.webp", label: "Kataifa Kunafa", rot: "6deg" },
-    { id: "cookie-pinata", src: "/products/cookie-pinata.webp", label: "Cookie Piñata", rot: "-2deg" },
+    { id: "kunafa-pinata", src: "/products/kunafa-pinata.webp", label: "Kunafa Piñata", rot: "6deg" },
+    { id: "cookie-pinata", src: "/products/cookie-pinata.webp", label: "Cookies & Cream Piñata", rot: "-2deg" },
   ],
 };
 

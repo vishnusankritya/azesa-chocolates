@@ -12,7 +12,7 @@ export interface CatalogProduct {
   name: string;
   price: number;
   mrp?: number;
-  type: "chocolate" | "cookie" | "hamper";
+  type: "chocolate" | "cookie" | "hamper" | "pinata";
   accentColor?: string;
   ingredient?: string;
   tagline?: string;

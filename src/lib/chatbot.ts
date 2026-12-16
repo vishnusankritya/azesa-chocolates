@@ -42,6 +42,7 @@ function toRecommendation(p: CatalogProduct): ChatRecommendation {
 
 /** Words that point at a product type. */
 const TYPE_HINTS: { type: string; words: string[] }[] = [
+  { type: "pinata", words: ["pinata", "piñata", "piniata"] },
   { type: "hamper", words: ["hamper", "hampers", "gift", "gifts", "box", "boxes", "rakhi", "festive", "corporate", "wedding", "birthday", "anniversary"] },
   { type: "cookie", words: ["cookie", "cookies", "biscuit", "biscuits", "cooky"] },
   { type: "chocolate", words: ["chocolate", "chocolates", "bar", "bars", "choco"] },
