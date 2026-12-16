@@ -4,7 +4,8 @@ import sharp from "sharp";
 import { NextResponse } from "next/server";
 import { put } from "@vercel/blob";
 import { requireAdmin } from "@/lib/auth";
-import { isSameOrigin, rateLimit, clientIp } from "@/lib/security";
+import { isSameOrigin, clientIp } from "@/lib/security";
+import { rateLimitShared } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,6 +14,9 @@ const MAX_BYTES = 5 * 1024 * 1024; // 5MB raw input
 const MAX_DIM = 1024; // longest edge, px
 const WEBP_QUALITY = 80;
 const ALLOWED = new Set(["image/png", "image/jpeg", "image/webp", "image/avif", "image/gif"]);
+/** Formats we accept after sniffing the actual bytes (never trust Content-Type). */
+const ALLOWED_FORMATS = new Set(["png", "jpeg", "webp", "avif", "heif", "gif"]);
+const MAX_PIXELS = 40_000_000; // ~40MP — also caps decompression bombs
 
 /**
  * Upload a product image.
@@ -32,7 +36,7 @@ export async function POST(req: Request) {
   if (!requireAdmin(req) || !isSameOrigin(req)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
-  if (!rateLimit(`upload:${clientIp(req)}`, 30, 60_000)) {
+  if (!(await rateLimitShared(`upload:${clientIp(req)}`, 30, 60_000))) {
     return NextResponse.json({ error: "Too many uploads" }, { status: 429 });
   }
 
@@ -55,8 +59,22 @@ export async function POST(req: Request) {
 
   const raw = Buffer.from(await file.arrayBuffer());
 
+  // ── Content sniff ───────────────────────────────────────────────────────
+  // The browser-supplied Content-Type is attacker-controlled; decode the bytes
+  // and only proceed if this really is one of the image formats we accept.
+  const meta = await sharp(raw, { limitInputPixels: MAX_PIXELS })
+    .metadata()
+    .catch(() => null);
+  const detected = String(meta?.format ?? "").toLowerCase();
+  if (!meta || !ALLOWED_FORMATS.has(detected)) {
+    return NextResponse.json({ error: "File is not a supported image" }, { status: 400 });
+  }
+  if ((meta.width ?? 0) * (meta.height ?? 0) > MAX_PIXELS) {
+    return NextResponse.json({ error: "Image dimensions too large" }, { status: 413 });
+  }
+
   // ── Compress ────────────────────────────────────────────────────────────
-  const isGif = file.type === "image/gif";
+  const isGif = detected === "gif";
   let out: Buffer;
   let kind: "webp" | "gif";
   try {
@@ -65,7 +83,7 @@ export async function POST(req: Request) {
       out = raw;
       kind = "gif";
     } else {
-      out = await sharp(raw)
+      out = await sharp(raw, { limitInputPixels: MAX_PIXELS })
         .rotate()
         .resize({ width: MAX_DIM, withoutEnlargement: true })
         .webp({ quality: WEBP_QUALITY })

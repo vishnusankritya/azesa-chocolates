@@ -10,7 +10,8 @@ import {
   payments as paymentsTable,
 } from "@/db/schema";
 import { createRazorpayOrder, isRazorpayConfigured } from "@/lib/razorpay";
-import { isSameOrigin, rateLimit, clientIp } from "@/lib/security";
+import { isSameOrigin, clientIp } from "@/lib/security";
+import { rateLimitShared } from "@/lib/rate-limit";
 import { checkoutSchema } from "@/lib/validators";
 import { serial } from "@/db/mutex";
 import { buildUpiPayment } from "@/lib/upipay";
@@ -27,6 +28,76 @@ function err(status: number, error: string) {
   return NextResponse.json({ error }, { status });
 }
 
+/** Look up an order previously created with this idempotency key (+ its payer phone). */
+async function findOrderByClientRef(ref: string) {
+  const [order] = await serial(() =>
+    db.select().from(ordersTable).where(eq(ordersTable.clientRef, ref)).limit(1)
+  );
+  if (!order) return null;
+  const [pay] = await serial(() =>
+    db.select().from(paymentsTable).where(eq(paymentsTable.orderId, order.id)).limit(1)
+  );
+  let phone: string | null = order.guestPhone ?? null;
+  if (!phone && order.customerId) {
+    const [c] = await serial(() =>
+      db.select().from(customersTable).where(eq(customersTable.id, order.customerId as string)).limit(1)
+    );
+    phone = c?.phone ?? null;
+  }
+  return { order, pay, phone };
+}
+
+/** Re-send the response for an order that already exists for this idempotency key. */
+async function replayOrder(
+  existing: NonNullable<Awaited<ReturnType<typeof findOrderByClientRef>>>,
+  phone: string
+) {
+  const { order, pay } = existing;
+  // A guessed/re-used key must never reveal somebody else's order.
+  if (existing.phone && existing.phone !== phone) {
+    return err(409, "This checkout reference was already used — please retry.");
+  }
+  const base = {
+    orderId: order.id,
+    amount: order.amount,
+    paymentMethod: order.paymentMethod,
+    status: order.status,
+    replayed: true,
+  };
+  if (order.status !== "pending") return NextResponse.json(base, { status: 200 });
+
+  if (order.paymentMethod === "upi_qr") {
+    const upiPayment = await buildUpiPayment({
+      amount: order.amount,
+      orderId: order.id,
+      note: `Order ${order.id.slice(0, 8).toUpperCase()}`,
+    });
+    return NextResponse.json(
+      {
+        ...base,
+        ...(upiPayment
+          ? {
+              upiLink: upiPayment.uri,
+              upiUri: upiPayment.uri,
+              upiProvider: upiPayment.provider,
+              upiIntentLinks: upiPayment.intentLinks,
+              upiQrSvg: upiPayment.qrSvg ?? null,
+            }
+          : {}),
+      },
+      { status: 200 }
+    );
+  }
+  if (order.paymentMethod === "phonepe") {
+    const raw = (pay?.raw ?? null) as { redirectUrl?: string; orderId?: string } | null;
+    return NextResponse.json(
+      { ...base, ...(raw?.redirectUrl ? { redirectUrl: raw.redirectUrl } : {}), phonepeOrderId: raw?.orderId ?? null },
+      { status: 200 }
+    );
+  }
+  return NextResponse.json({ ...base, razorpayOrderId: pay?.razorpayOrderId ?? null }, { status: 200 });
+}
+
 export async function POST(req: Request) {
   // CSRF: reject cross-origin mutating requests.
   if (!isSameOrigin(req)) {
@@ -34,7 +105,7 @@ export async function POST(req: Request) {
   }
 
   // Rate limit the write path per IP.
-  if (!rateLimit(`checkout:${clientIp(req)}`, 10, 60_000)) {
+  if (!(await rateLimitShared(`checkout:${clientIp(req)}`, 10, 60_000))) {
     return err(429, "Too many attempts. Please try again shortly.");
   }
 
@@ -56,7 +127,14 @@ export async function POST(req: Request) {
     const msg = parsed.error.issues[0]?.message || "Invalid checkout data";
     return err(400, msg);
   }
-  const { items, customer, address, payment, promo } = parsed.data;
+  const { items, customer, address, payment, promo, idempotencyKey } = parsed.data;
+  // Idempotency: a retried submit with the same key gets the same order back
+  // instead of creating a duplicate.
+  if (idempotencyKey) {
+    const existing = await findOrderByClientRef(idempotencyKey);
+    if (existing) return replayOrder(existing, customer.phone.trim());
+  }
+
   // Load products from the DB (authoritative prices — never trust the client's totals).
   // Catalog identifiers exposed to the client are slugs ("mango", "rakhi-chaos-hamper").
   const productIds = items.map((i) => i.productId);
@@ -162,6 +240,7 @@ export async function POST(req: Request) {
         paymentMethod: payment,
         amount,
         shippingAddressId: addr.id,
+        clientRef: idempotencyKey ?? null,
       })
       .returning();
 
@@ -202,9 +281,14 @@ export async function POST(req: Request) {
       result = { orderId: order.id, razorpayOrderId: null };
     }
     })
-  ).catch((e: unknown) => {
+  ).catch(async (e: unknown) => {
     if (e instanceof Error && e.message === "STOCK_RACE") {
       return err(409, "One of your items just sold out — please refresh your cart and try again.");
+    }
+    // Two identical submits raced: the loser hits the unique index on client_ref.
+    if ((e as { code?: string } | null)?.code === "23505" && idempotencyKey) {
+      const existing = await findOrderByClientRef(idempotencyKey);
+      if (existing) return replayOrder(existing, customer.phone.trim());
     }
     throw e;
   });

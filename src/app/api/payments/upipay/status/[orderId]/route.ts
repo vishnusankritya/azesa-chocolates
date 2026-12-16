@@ -5,7 +5,8 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { orders as ordersTable, payments as paymentsTable } from "@/db/schema";
 import { fetchPaymentStatus, isPspConfigured } from "@/lib/upipay";
-import { rateLimit, clientIp } from "@/lib/security";
+import { clientIp } from "@/lib/security";
+import { rateLimitShared } from "@/lib/rate-limit";
 import { serial } from "@/db/mutex";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,7 +22,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ orderId:
   if (!UUID_RE.test(orderId)) {
     return NextResponse.json({ error: "Invalid order id" }, { status: 400 });
   }
-  if (!rateLimit(`paystatus:${clientIp(req)}`, 30, 60_000)) {
+  if (!(await rateLimitShared(`paystatus:${clientIp(req)}`, 30, 60_000))) {
     return NextResponse.json({ error: "Too many status checks — please wait a moment." }, { status: 429 });
   }
 

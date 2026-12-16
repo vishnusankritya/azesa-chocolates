@@ -13,10 +13,12 @@
 | High (deps) | 9 | 9 | 0 |
 | High (app) | 0 | — | 0 |
 | Medium (app) | 2 | 2 | 0 |
-| Low (app / notes) | 7 | 4 | 3 accepted notes |
+| Low (app / notes) | 7 | 7 | 0 |
 | Moderate (dev-only deps) | 4 | 0 | 4 (dev tooling, not shipped) |
 
-No injection, auth-bypass, secret-leak, or data-exposure issue was found on the live site. Production dependencies now audit clean (`npm audit --omit=dev` → 0 vulnerabilities).
+No injection, auth-bypass, secret-leak, or data-exposure issue was found on the live site. Production dependencies audit clean (`npm audit --omit=dev` → 0 vulnerabilities). All six residual items from the first pass were fixed in a second pass (below).
+
+Schema changes for this pass live in `docs/sql/20261216_security_hardening.sql` (applied to local Postgres and to Neon).
 
 ## Fixed in this pass
 
@@ -58,12 +60,17 @@ Stock was checked before the transaction and then decremented unconditionally in
 - **Secrets:** only `.env.example` is tracked; no keys/URLs in git history or client JS bundles (grep of shipped bundles for secret names → 0 hits); no sensitive paths exposed (`/.env`, `/.git/config`, `/package.json`, `/debug` → 404).
 - **Injection/XSS:** all queries via Drizzle parameterised SQL; no raw HTML from user/DB data (the only `dangerouslySetInnerHTML` is compile-time static copy); admin inputs rendered as React text; search is client-side.
 
-## Remaining notes / recommendations (not blocking)
+## Second pass — residual items fixed
 
-1. **In-memory rate limiting on serverless (information):** limits are per-instance; bursts within an instance are capped (verified), but a distributed brute force spans cold instances. If the admin API gets public attention, add Vercel Firewall rate rules or Upstash Redis. *Local dev also keys rate-limit buckets by `unknown` when no `x-forwarded-for` is present — harmless locally.*
-2. **Session revocation after password change:** rotating `ADMIN_PASSWORD_HASH` does not invalidate existing sessions (signed with `SESSION_SECRET`). Rotate `SESSION_SECRET` too when changing the admin password.
-3. **Webhooks don't validate `amount` against the order** (PhonePe/UPIPay/Razorpay) — a captured event marks the order paid without a cross-check; the amount was fixed at creation time, so risk is low. Status-poll endpoints now validate amount and are the normal confirmation path while PhonePe webhook credentials are unset.
-4. **Upload MIME check trusts the client `Content-Type`** (`image/gif` passes through unconverted). Admin-only, low risk; a magic-byte sniff would harden it.
-5. **Checkout idempotency:** a double-submitted checkout creates two orders (rate-limited to 10/min). Add an idempotency key if desired.
-6. **Old `/api/chatbot` endpoint** (rule-based "Azu") is still publicly reachable while the new storefront uses the AZESAMAN guide. Disable it via admin → Chatbot if unused.
-7. **`robots.txt`** allows all; `/admin` is `noindex` via metadata. Sitemap lists only public routes.
+1. **Shared rate limiting (was: per-instance, bypassable across serverless cold starts).** Added a `rate_limits` table (applied to local Postgres and Neon) and `src/lib/rate-limit.ts`: every limited route (admin login 10/min, checkout 10/min, upload 30/min, chatbot 30/min, payment status 30/min) now takes an in-memory verdict **and** a Postgres fixed-window upsert keyed by IP. Verified by pre-seeding a DB bucket at count 11 with a fresh in-memory bucket → `429`, and by observing shared `rate_limits` rows after normal traffic. Fails open to the in-memory verdict if the DB is unavailable; stale buckets are swept opportunistically.
+2. **Session revocation on password rotation.** The session signing key is now `HMAC(SESSION_SECRET, sha256(ADMIN_PASSWORD_HASH || ADMIN_PASSWORD)[:16])` instead of `SESSION_SECRET` alone — changing the admin password immediately invalidates every existing session (existing cookies were invalidated by this deploy; a fresh login was verified).
+3. **Webhook amount cross-check + state guard.** PhonePe, UPIPay and Razorpay webhooks now refuse to flip an order to paid unless the report is for a **pending** order *and* the captured amount equals `order.amount × 100` (paise); they return `recorded:false, outcome:"amount_mismatch" | "already_<status>"` instead of trusting the event. Replays are no-ops.
+4. **Upload content sniffing.** `/api/admin/products/upload` no longer trusts the client `Content-Type`: bytes are decoded with sharp (`metadata()`, `limitInputPixels: 40MP`) and only real PNG/JPEG/WebP/AVIF/HEIF/GIF images are accepted; the detected format decides GIF pass-through. Verified: text bytes labelled `image/png` → `400 File is not a supported image`; a real PNG → `201` WebP.
+5. **Checkout idempotency.** New `orders.client_ref` (+ unique partial index) and optional `idempotencyKey` (UUID) on `/api/checkout`; the cart sends one key per cart state. A retried submit replays the existing order (`replayed:true`, same `orderId`/`amount`/UPI link) and a unique-index race on simultaneous submits also resolves to the replay. Verified: two identical submits → **1** order row, stock decremented once, same `orderId` returned; a different phone reusing a key gets 409.
+6. **Legacy chatbot disabled.** `chatbot_settings.enabled = false` on local and Neon; `GET /api/chatbot` now reports `enabled:false`, `POST` returns `503 Chatbot is currently disabled.` (toggle re-enables it in admin → Chatbot if the widget is ever mounted again).
+
+## Accepted notes (no action)
+
+- **Vercel Firewall / Upstash** would add edge-level protection on top of the new DB-backed limiter — optional.
+- **Upload MIME allow-list** is still checked before the sharp sniff as a fast rejection; the sniff is authoritative.
+- **Dev-only `drizzle-kit`/esbuild audit entries** (4 moderate) are not shipped in the production bundle.

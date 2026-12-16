@@ -1,6 +1,6 @@
 // PhonePe v2 webhook — marks an order paid when PhonePe reports COMPLETED.
-// Auth: `Authorization: SHA256(username:password)` using the credentials configured
-// in the PhonePe dashboard (PHONEPE_WEBHOOK_USERNAME / PHONEPE_WEBHOOK_PASSWORD).
+// Auth: `Authorization: SHA256...` using the credentials configured in the
+// PhonePe dashboard (PHONEPE_WEBHOOK_USERNAME / PHONEPE_WEBHOOK_PASSWORD).
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -10,6 +10,8 @@ import { serial } from "@/db/mutex";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const MAX_BODY_BYTES = 64 * 1024;
 
 type PhonePeWebhook = {
   event?: string;
@@ -34,7 +36,7 @@ export async function POST(req: Request) {
   }
 
   const raw = await req.text();
-  if (raw.length > 64 * 1024) {
+  if (raw.length > MAX_BODY_BYTES) {
     return NextResponse.json({ error: "Payload too large" }, { status: 413 });
   }
   let body: PhonePeWebhook;
@@ -55,6 +57,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, ignored: state || "unknown" });
   }
 
+  // Outcome is recorded so the caller (and our logs) can tell "paid" apart from
+  // "ignored because the amount didn't match the order".
+  let outcome = "error";
+
   try {
     await serial(() =>
       db.transaction(async (tx) => {
@@ -64,8 +70,24 @@ export async function POST(req: Request) {
           .where(eq(ordersTable.id, merchantOrderId))
           .limit(1);
 
-        if (!order) throw new Error("order not found");
-        if (order.status === "paid") return; // idempotent replay
+        if (!order) {
+          outcome = "not_found";
+          return;
+        }
+        // Only a pending order can flip to paid — never resurrect a cancelled or
+        // already-fulfilled order, and replaying a paid one is a no-op.
+        if (order.status !== "pending") {
+          outcome = "already_" + order.status;
+          return;
+        }
+
+        // Cross-check the amount the provider says it captured (paise) against
+        // the server-side order total before trusting the event.
+        const reported = Number(body.payload?.amount);
+        if (Number.isFinite(reported) && reported > 0 && reported !== order.amount * 100) {
+          outcome = "amount_mismatch";
+          return;
+        }
 
         await tx
           .update(ordersTable)
@@ -76,11 +98,13 @@ export async function POST(req: Request) {
           .update(paymentsTable)
           .set({ status: "captured", raw: body as unknown as object })
           .where(eq(paymentsTable.orderId, merchantOrderId));
+
+        outcome = "paid";
       })
     );
   } catch {
     return NextResponse.json({ error: "Could not record payment" }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, recorded: outcome === "paid", outcome });
 }

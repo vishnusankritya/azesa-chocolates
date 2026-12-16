@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { signSession, adminConfigured, verifyAdminCredentials } from "@/lib/auth";
-import { isSameOrigin, rateLimit, clientIp } from "@/lib/security";
+import { isSameOrigin, clientIp } from "@/lib/security";
+import { rateLimitShared } from "@/lib/rate-limit";
 import { loginSchema } from "@/lib/validators";
 
 export const runtime = "nodejs";
@@ -10,7 +11,7 @@ export async function POST(req: Request) {
   if (!isSameOrigin(req)) {
     return NextResponse.json({ error: "Cross-origin request rejected" }, { status: 403 });
   }
-  if (!rateLimit(`login:${clientIp(req)}`, 10, 60_000)) {
+  if (!(await rateLimitShared(`login:${clientIp(req)}`, 10, 60_000))) {
     return NextResponse.json({ error: "Too many attempts. Try again shortly." }, { status: 429 });
   }
 

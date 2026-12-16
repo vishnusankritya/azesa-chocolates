@@ -92,6 +92,8 @@ export const orders = pgTable("orders", {
   shippingAddressId: uuid("shipping_address_id").references(() => addresses.id, {
     onDelete: "set null",
   }),
+  /** Idempotency key from the checkout client — one order per key. */
+  clientRef: text("client_ref").unique(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -131,4 +133,13 @@ export const chatbotSettings = pgTable("chatbot_settings", {
     .default("Hi! I'm Azu — tell me what you're craving and I'll pick something"),
   quickReplies: jsonb("quick_replies").$type<string[]>(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ── Shared rate-limit buckets (fixed window, one row per key) ───────────────
+// Backs the in-memory limiter so brute-force limits hold across serverless
+// instances (each Vercel instance has its own memory).
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
 });
