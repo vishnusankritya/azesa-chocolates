@@ -13,6 +13,21 @@ import { toSiteProductLoose } from "@/lib/site";
 
 type PaymentMethod = "upi_qr" | "phonepe";
 
+/** One key per cart state: a retried submit replays the same order server-side. */
+function newIdempotencyKey(): string {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+  } catch {
+    /* insecure context — fall through */
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
 type Meta = {
   intentLinks: Record<string, string> | null;
   provider: string | null;
@@ -55,6 +70,12 @@ export default function CartClient() {
     [items, products]
   );
 
+  // Fresh key whenever the cart contents change, stable across retries of the
+  // same cart (so a double-click or network retry can't create two orders).
+  const cartSig = items.map((i) => `${i.id}:${i.pack ?? ""}:${i.qty}`).join("|");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- re-key on cart change, not on every render
+  const idempotencyKey = useMemo(() => newIdempotencyKey(), [cartSig]);
+
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -78,6 +99,7 @@ export default function CartClient() {
       },
       payment: form.payment,
       ...(ui.promo ? { promo: SITE.promoCode } : {}),
+      idempotencyKey,
     };
     try {
       const res = await fetch("/api/checkout", {

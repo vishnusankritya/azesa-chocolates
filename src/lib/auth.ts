@@ -1,8 +1,8 @@
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHash, createHmac, timingSafeEqual } from "crypto";
 import bcrypt from "bcryptjs";
 
 const DEV_SECRET = "azesa-local-dev-secret-change-me";
-const SECRET = process.env.SESSION_SECRET || DEV_SECRET;
+const BASE_SECRET = process.env.SESSION_SECRET || DEV_SECRET;
 const IS_PROD = process.env.NODE_ENV === "production";
 
 // Local-dev defaults (replaced by env in production). The dev password is
@@ -11,10 +11,21 @@ const DEV_ADMIN_EMAIL = "admin@azesa.in";
 const DEV_ADMIN_PASSWORD_HASH = "$2b$10$FNFxVWaua8N.WAhyMetUv.jLOPM37LMQoEF0cb9Tb5oMApPsfkcf.";
 
 // Fail fast: never boot into production with the known dev secret.
-if (IS_PROD && SECRET === DEV_SECRET) {
+if (IS_PROD && BASE_SECRET === DEV_SECRET) {
   throw new Error("SESSION_SECRET must be set to a strong value in production");
 }
 
+// Session signing key = the server secret mixed with a fingerprint of the
+// current admin credential. Rotating the admin password (ADMIN_PASSWORD_HASH /
+// ADMIN_PASSWORD) therefore invalidates every existing session immediately
+// instead of leaving old tokens usable for up to 7 days.
+const CRED_FINGERPRINT = createHash("sha256")
+  .update(process.env.ADMIN_PASSWORD_HASH || process.env.ADMIN_PASSWORD || DEV_ADMIN_PASSWORD_HASH)
+  .digest("hex")
+  .slice(0, 16);
+const SECRET = createHmac("sha256", BASE_SECRET)
+  .update(`azesa-session:${CRED_FINGERPRINT}`)
+  .digest("hex");
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 // Local-dev switch. Enable with ADMIN_BYPASS=1. Never honored in production.

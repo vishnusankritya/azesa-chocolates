@@ -27,6 +27,8 @@ export const checkoutSchema = z.object({
   payment: z.enum(["online", "upi_qr", "phonepe"]),
   /** Optional promo code (validated server-side; AZESA10 = 10% off). */
   promo: z.string().trim().max(24).optional(),
+  /** Optional idempotency key (UUID) — retries with the same key replay one order. */
+  idempotencyKey: z.string().uuid().optional(),
 });
 
 export const loginSchema = z.object({

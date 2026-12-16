@@ -7,6 +7,8 @@ import { isRazorpayConfigured, verifyRazorpaySignature } from "@/lib/razorpay";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const MAX_BODY_BYTES = 64 * 1024;
+
 /** Minimal shape of the Razorpay webhook payload we actually read. */
 type RazorpayWebhookEvent = {
   event?: string;
@@ -16,6 +18,7 @@ type RazorpayWebhookEvent = {
         id?: string;
         order_id?: string;
         amount?: number;
+        currency?: string;
         status?: string;
         [key: string]: unknown;
       };
@@ -25,8 +28,9 @@ type RazorpayWebhookEvent = {
 };
 
 /**
- * Razorpay webhook. Verifies the HMAC signature, then marks the order paid on
- * `payment.captured`. Returns 501 until RAZORPAY keys are configured in env.
+ * Razorpay webhook. Verifies the HMAC signature, cross-checks the captured
+ * amount against the order, then marks the order paid on `payment.captured`.
+ * Returns 501 until RAZORPAY keys are configured in env.
  */
 export async function POST(req: Request) {
   if (!isRazorpayConfigured()) {
@@ -35,7 +39,7 @@ export async function POST(req: Request) {
 
   const signature = req.headers.get("x-razorpay-signature") || "";
   const raw = await req.text();
-  if (raw.length > 64 * 1024) {
+  if (raw.length > MAX_BODY_BYTES) {
     return NextResponse.json({ error: "Payload too large" }, { status: 413 });
   }
   if (!verifyRazorpaySignature(process.env.RAZORPAY_KEY_SECRET!, raw, signature)) {
@@ -59,15 +63,36 @@ export async function POST(req: Request) {
         .from(paymentsTable)
         .where(eq(paymentsTable.razorpayOrderId, razorpayOrderId))
         .limit(1);
+
       if (pay) {
-        await db
-          .update(paymentsTable)
-          .set({ status: "captured", razorpayPaymentId, raw: event })
-          .where(eq(paymentsTable.id, pay.id));
-        await db
-          .update(ordersTable)
-          .set({ status: "paid", paymentId: razorpayPaymentId, paymentMethod: "online" })
-          .where(eq(ordersTable.id, pay.orderId));
+        const [order] = await db
+          .select()
+          .from(ordersTable)
+          .where(eq(ordersTable.id, pay.orderId))
+          .limit(1);
+
+        // Cross-check the captured amount (paise) against the order total and
+        // only flip a pending order to paid.
+        const reported = typeof entity?.amount === "number" ? entity.amount : null;
+        const amountMatches = reported === null || reported <= 0 || reported === pay.amount * 100;
+
+        if (order && order.status === "pending" && amountMatches) {
+          await db
+            .update(paymentsTable)
+            .set({ status: "captured", razorpayPaymentId, raw: event })
+            .where(eq(paymentsTable.id, pay.id));
+          await db
+            .update(ordersTable)
+            .set({ status: "paid", paymentId: razorpayPaymentId, paymentMethod: "online" })
+            .where(eq(ordersTable.id, pay.orderId));
+          return NextResponse.json({ received: true, recorded: true });
+        }
+
+        return NextResponse.json({
+          received: true,
+          recorded: false,
+          outcome: order && order.status !== "pending" ? "already_" + order.status : "amount_mismatch",
+        });
       }
     }
   }

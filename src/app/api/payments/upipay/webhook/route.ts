@@ -10,6 +10,7 @@ import { serial } from "@/db/mutex";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const MAX_BODY_BYTES = 64 * 1024;
 const PAID_STATES = new Set(["success", "captured", "paid", "completed"]);
 
 export async function POST(req: Request) {
@@ -18,7 +19,7 @@ export async function POST(req: Request) {
   }
 
   const raw = await req.text();
-  if (raw.length > 64 * 1024) {
+  if (raw.length > MAX_BODY_BYTES) {
     return NextResponse.json({ error: "Payload too large" }, { status: 413 });
   }
   const signature =
@@ -42,6 +43,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Missing orderId" }, { status: 400 });
   }
 
+  let outcome = "error";
+
   try {
     await serial(() =>
       db.transaction(async (tx) => {
@@ -51,8 +54,21 @@ export async function POST(req: Request) {
           .where(eq(ordersTable.id, orderId))
           .limit(1);
 
-        if (!order) throw new Error("order not found");
-        if (order.status === "paid") return; // idempotent replay
+        if (!order) {
+          outcome = "not_found";
+          return;
+        }
+        if (order.status !== "pending") {
+          outcome = "already_" + order.status;
+          return;
+        }
+
+        // event.amount is in paise per the SDK contract; cross-check it.
+        const reported = typeof event.amount === "number" ? event.amount : null;
+        if (reported !== null && reported > 0 && reported !== order.amount * 100) {
+          outcome = "amount_mismatch";
+          return;
+        }
 
         await tx
           .update(ordersTable)
@@ -63,11 +79,13 @@ export async function POST(req: Request) {
           .update(paymentsTable)
           .set({ status: "captured", raw: event as unknown as object })
           .where(eq(paymentsTable.orderId, orderId));
+
+        outcome = "paid";
       })
     );
   } catch {
     return NextResponse.json({ error: "Could not record payment" }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, recorded: outcome === "paid", outcome });
 }
