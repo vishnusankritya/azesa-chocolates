@@ -14,6 +14,7 @@ export default function ProductCard({ p }: { p: SiteProduct }) {
   const router = useRouter();
   const [chosen, setChosen] = useState(0);
   const v = p.variants[Math.min(chosen, p.variants.length - 1)];
+  const hasPacks = p.variants.length > 1;
   const on = ui.inWish(p.id);
 
   return (
@@ -53,9 +54,16 @@ export default function ProductCard({ p }: { p: SiteProduct }) {
         <p className="meta">{p.meta.replace(/\s*·\s*(Weight to be confirmed|Weight TBC|Quantities TBC where marked)/i, "")}</p>
         <p className="desc">{p.desc}</p>
 
-        {p.variants.length > 1 && (
-          <div className="variants" role="group" aria-label={`Options for ${p.name}`}>
-            {p.variants.map((vr, i) => (
+        {/* Always rendered: the slot keeps every card the same height whether
+            or not this product has pack options. */}
+        <div
+          className="variants"
+          role={hasPacks ? "group" : undefined}
+          aria-label={hasPacks ? `Options for ${p.name}` : undefined}
+          aria-hidden={hasPacks ? undefined : true}
+        >
+          {hasPacks &&
+            p.variants.map((vr, i) => (
               <button
                 key={vr.label}
                 className="variant"
@@ -67,8 +75,7 @@ export default function ProductCard({ p }: { p: SiteProduct }) {
                 {vr.label} · {INR(vr.price)}
               </button>
             ))}
-          </div>
-        )}
+        </div>
 
         <div className="price-row">
           <span className="price">{INR(v.price)}</span>
