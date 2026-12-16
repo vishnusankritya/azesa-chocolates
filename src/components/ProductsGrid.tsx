@@ -3,12 +3,12 @@ import ProductCard from "@/components/ProductCard";
 import Button from "@/components/ui/Button";
 
 const GRID_IDS = [
-  "adventurous-almond",
+  "mango",
+  "cookie-cream",
+  "cranberry",
+  "thandai",
   "valentines-coffee",
-  "cookie-pinata",
-  "holi-edition-white",
   "strawberry-sunrise",
-  "harry-potter-coffee",
 ];
 
 export default function ProductsGrid({ products }: { products: CatalogProduct[] }) {

@@ -70,6 +70,7 @@ const CAT_LABEL: Record<string, string> = {
   chocolate: "Chocolates",
   cookie: "Cookies",
   hamper: "Hampers",
+  pinata: "Piñatas",
 };
 
 function catLabel(t: string): string {

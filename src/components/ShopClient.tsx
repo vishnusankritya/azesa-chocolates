@@ -18,9 +18,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "bestseller", label: "Bestsellers" },
 ];
 
-const PINATA_IDS = ["cookie-pinata", "biscoff", "kunafa-pinata"];
-
-const BESTSELLER_IDS = ["biscoff", "cookie-pinata", "mango", "choc-chip", "cookie-cream", "holi-edition-white"];
+const BESTSELLER_IDS = ["biscoff", "cookie-pinata", "mango", "choc-chip", "cookie-cream", "kunafa-pinata"];
 
 export default function ShopClient({
   products,
@@ -47,7 +45,7 @@ export default function ShopClient({
   const visible = useMemo(() => {
     if (filter === "all") return products;
     if (filter === "bestseller") return products.filter((p) => BESTSELLER_IDS.includes(p.id));
-    if (filter === "pinata") return products.filter((p) => PINATA_IDS.includes(p.id));
+    if (filter === "pinata") return products.filter((p) => p.type === "pinata");
     if (filter === "hamper") return products.filter((p) => p.type === "hamper");
     return products.filter((p) => p.type === filter);
   }, [filter, products]);

@@ -2,7 +2,7 @@ export interface Product {
   id: string;
   name: string;
   price: number;
-  type: "chocolate" | "cookie" | "hamper";
+  type: "chocolate" | "cookie" | "hamper" | "pinata";
   accentColor: string;
   ingredient: string;
   tagline: string;
