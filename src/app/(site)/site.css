@@ -469,6 +469,8 @@ footer a:hover{color:var(--butter)}
 body:has(.sticky-add) .wa-fab{bottom:calc(96px + var(--safe-b))}
 /* responsive */
 @media (max-width:1180px){ nav.main{display:none}.burger{display:block} }
+/* narrower grids: some titles wrap to two lines — reserve both so rows stay even */
+@media (max-width:1180px){ .card h3{min-height:2lh} }
 @media (max-width:1020px){
   .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .hero-grid{grid-template-columns:minmax(0,1fr);gap:1rem}
@@ -593,7 +595,7 @@ label input,label select,label textarea{min-height:50px;border-radius:14px}
 .cart-item .qty button{width:38px;height:38px}
 .compare-table{table-layout:fixed;word-break:break-word}
 /* bundle cards + component lists */
-.bundle-card .card-img{aspect-ratio:4/2.7}
+.bundle-card .card-img{aspect-ratio:4/3.05}
 .comp-list{list-style:none;margin:.2rem 0 .4rem;padding:.8rem .95rem;background:#fdf3dc;
   border:1px dashed var(--gold);border-radius:14px;font-size:.88rem;line-height:1.55}
 .comp-list li{display:flex;justify-content:space-between;gap:.8rem;padding:.28rem 0}
@@ -619,6 +621,10 @@ label input,label select,label textarea{min-height:50px;border-radius:14px}
   .guide-fab-label b{font-size:.84rem}
   .wa-fab{width:52px;height:52px}
   .card .desc{-webkit-line-clamp:2}
+  /* titles wrap on narrow cards — reserve two lines so rows stay even */
+  .card h3{min-height:2lh}
+  /* small cards: don't reserve the pack-options band, it is too much empty space */
+  .card .variants{min-height:0}
   section{padding:2.6rem 0}
 }
 .trust .ic{flex:none;width:1.7rem;text-align:center}
@@ -767,11 +773,20 @@ nav.main a{font-size:.72rem}
 .card{border-radius:20px;box-shadow:none}
 .card.cardcat-bars,.card.cardcat-pinatas,.card.cardcat-cookies,.card.cardcat-bundles{border-top:1.5px solid var(--ink)}
 .card:hover{transform:translateY(-3px);box-shadow:5px 5px 0 var(--ink)}
-.card-img{aspect-ratio:4/3.05}
+/* display:block on the media button removes the inline-block baseline gap, so the
+   image wrapper is exactly the image height on every card type (photo or art) */
+.card-img{display:block;aspect-ratio:4/3.05}
 .card-body{padding:1rem 1.05rem 1.1rem;gap:.42rem}
 .card h3{font-size:1.32rem}
-.card .meta{color:var(--muted);font-size:.68rem;letter-spacing:.1em}
-.card .desc{-webkit-line-clamp:2;font-size:.88rem;line-height:1.52}
+.card .meta{color:var(--muted);font-size:.68rem;letter-spacing:.1em;min-height:2lh;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* uniform card rhythm: subtitle (2 lines) and description (2 lines) blocks keep
+   the same height on every card, so title, description, price and CTA rows line
+   up across a row even when one card has fewer words or extra pack pills */
+.card .desc{-webkit-line-clamp:2;font-size:.88rem;line-height:1.52;min-height:2lh}
+/* every card reserves the same pack-options zone, so a card with pills and a
+   card without them end up exactly the same height and every row in the grid
+   matches */
+.card .variants{min-height:5.5rem}
 .badge{transform:none;box-shadow:none;font-size:.6rem;padding:.3rem .62rem}
 .price{font-size:1.38rem}
 .price-row{align-items:center}
