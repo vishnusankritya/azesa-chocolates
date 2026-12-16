@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getProducts } from "@/server/catalog";
 import { getChatbotSettings } from "@/server/chatbot";
 import { chatReply } from "@/lib/chatbot";
-import { rateLimit, clientIp } from "@/lib/security";
+import { isSameOrigin, rateLimit, clientIp } from "@/lib/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,13 +20,20 @@ export async function GET() {
 
 /** Chat turn: takes { message } and returns a reply plus product suggestions. */
 export async function POST(req: Request) {
+  if (!isSameOrigin(req)) {
+    return NextResponse.json({ error: "Cross-origin request rejected" }, { status: 403 });
+  }
   if (!rateLimit(`chat:${clientIp(req)}`, 30, 60_000)) {
     return NextResponse.json({ error: "Too many messages — please wait a moment." }, { status: 429 });
   }
 
+  const raw = await req.text();
+  if (raw.length > 16 * 1024) {
+    return NextResponse.json({ error: "Message too large" }, { status: 413 });
+  }
   let body: { message?: unknown };
   try {
-    body = await req.json();
+    body = raw ? (JSON.parse(raw) as { message?: unknown }) : {};
   } catch {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }

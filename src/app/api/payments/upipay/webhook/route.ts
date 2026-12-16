@@ -18,6 +18,9 @@ export async function POST(req: Request) {
   }
 
   const raw = await req.text();
+  if (raw.length > 64 * 1024) {
+    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  }
   const signature =
     req.headers.get("x-verify") ??
     req.headers.get("x-phonepe-signature") ??

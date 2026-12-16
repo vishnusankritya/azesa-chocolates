@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   products as productsTable,
@@ -170,11 +170,16 @@ export async function POST(req: Request) {
     );
 
     // Decrement stock for each ordered item (packs consume qty × pack size).
+    // Guarded + atomic: the WHERE re-checks stock >= units, so two concurrent
+    // checkouts can never drive stock negative (the earlier check is only a
+    // fast-fail; this is the authoritative one).
     for (const su of stockUnits) {
-      await tx
+      const [updated] = await tx
         .update(productsTable)
         .set({ stock: sql`${productsTable.stock} - ${su.units}` })
-        .where(eq(productsTable.id, su.productId));
+        .where(and(eq(productsTable.id, su.productId), gte(productsTable.stock, su.units)))
+        .returning({ id: productsTable.id });
+      if (!updated) throw new Error("STOCK_RACE");
     }
 
     if (payment === "online" && isRazorpayConfigured()) {
@@ -197,7 +202,13 @@ export async function POST(req: Request) {
       result = { orderId: order.id, razorpayOrderId: null };
     }
     })
-  );
+  ).catch((e: unknown) => {
+    if (e instanceof Error && e.message === "STOCK_RACE") {
+      return err(409, "One of your items just sold out — please refresh your cart and try again.");
+    }
+    throw e;
+  });
+  if (result instanceof NextResponse) return result;
 
   // ── PhonePe hosted checkout ────────────────────────────────────────────
   // The order rows are committed first (idempotent merchantOrderId = our order id),

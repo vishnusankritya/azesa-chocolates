@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
+  // Don't advertise the framework version in responses.
+  poweredByHeader: false,
 
   // This project lives inside a home directory that has its own lockfile, so
   // Turbopack would otherwise infer that as the workspace root. Pin it to the
@@ -27,6 +29,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Admin API responses carry customer PII — never cache them anywhere.
+        source: "/api/admin/:path*",
+        headers: [
+          { key: "Cache-Control", value: "no-store, max-age=0" },
+          { key: "Pragma", value: "no-cache" },
+        ],
+      },
+      {
         source: "/(.*)",
         headers: [
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
@@ -46,7 +56,7 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+              "script-src 'self' 'unsafe-inline'",
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob: https:",
               "font-src 'self' data:",
