@@ -4,13 +4,14 @@
 export const LEGAL = {
   brand: "Azesa Chocolates",
   entityLabel: "Azesa Chocolates (proprietorship)",
-  address: "Katihar, Bihar, India",
-  phone: "+91 81001 13604",
-  phoneHref: "tel:+918100113604",
+  address: "39-0120, Gami Tola, Katihar, Bihar 854105",
+  phone: "+91 82105 57306",
+  phoneHref: "tel:+918210557306",
   email: "", // e.g. care@azesa.in — add when the mailbox exists
-  fssai: "", // FSSAI licence number — add once issued
+  fssai: "20424351000389", // FSSAI licence number
+  hours: "10am–10pm, every day",
   upiId: "8100113604@ybl",
-  effective: "22 August 2026",
+  effective: "16 December 2026",
   shipDaysShort: "2–5 business days",
   shipDaysRemote: "4–7 business days",
   dispatchDays: "1–2 business days",

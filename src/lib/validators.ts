@@ -25,6 +25,8 @@ export const checkoutSchema = z.object({
     pincode: z.string().trim().regex(/^\d{6}$/, "Invalid pincode (6 digits)"),
   }),
   payment: z.enum(["online", "upi_qr", "phonepe"]),
+  /** Optional promo code (validated server-side; AZESA10 = 10% off). */
+  promo: z.string().trim().max(24).optional(),
 });
 
 export const loginSchema = z.object({
